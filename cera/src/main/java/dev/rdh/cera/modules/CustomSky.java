@@ -402,6 +402,7 @@ public final class CustomSky implements ResourceReloadListener {
             int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
             int maxLevel = 31 - Integer.numberOfLeadingZeros(Math.max(1, 2 * height / Math.max(1, minecraft.height)));
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, maxLevel);
+            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, maxLevel);
             if (maxLevel == 0) return;
             if (core) GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             else EXTFramebufferObject.glGenerateMipmapEXT(GL11.GL_TEXTURE_2D);
