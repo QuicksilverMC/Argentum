@@ -240,6 +240,16 @@ public abstract class WorldRendererMixin implements WorldRendererExtension {
         this.renderedEntityCount += this.renderer.renderEntities(camera, culler, tickDelta, d, e, g);
     }
 
+    @Inject(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;clear()V", ordinal = 0))
+    private void argentum$beginOutlineEntities(CallbackInfo ci) {
+        this.renderer.beginOutlineEntities();
+    }
+
+    @Inject(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;setSolidRender(Z)V", ordinal = 1))
+    private void argentum$endOutlineEntities(CallbackInfo ci) {
+        this.renderer.endOutlineEntities();
+    }
+
     @Redirect(method = "renderEntities", at = @At(value = "INVOKE", target = "Ljava/util/List;iterator()Ljava/util/Iterator;", ordinal = 0))
     private Iterator<?> celeritas$skipVanillaEntityChunks(List<?> chunks) {
         return Collections.emptyIterator();

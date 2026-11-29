@@ -131,6 +131,7 @@ loom {
             systemProperties.put("argentum.lobbyBenchmarkPlainText", findProperty("lobbyBenchmarkPlainText")?.toString() ?: "false")
             systemProperties.put("argentum.lobbyBenchmarkViewDistance", findProperty("lobbyBenchmarkViewDistance")?.toString() ?: "6")
             systemProperties.put("argentum.lobbyBenchmarkTime", findProperty("lobbyBenchmarkTime")?.toString() ?: "6000")
+            systemProperties.put("argentum.lobbyBenchmarkGpuTiming", findProperty("lobbyBenchmarkGpuTiming")?.toString() ?: "true")
         }
     }
 }

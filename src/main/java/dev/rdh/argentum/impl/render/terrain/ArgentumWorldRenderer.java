@@ -196,6 +196,27 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         }
     }
 
+    public void beginOutlineEntities() {
+        if (!this.entityInstancing.isBatchActive()) return;
+        this.flushEntityBatch();
+        if (this.entityInstancing.resumeBatch()) this.entityInstancing.beginOutlines();
+    }
+
+    public void endOutlineEntities() {
+        if (!this.entityInstancing.endOutlines()) return;
+        this.flushEntityBatch();
+        this.entityInstancing.resumeBatch();
+    }
+
+    private void flushEntityBatch() {
+        RenderDevice.enterManagedCode();
+        try (CommandList commandList = RenderDevice.INSTANCE.createCommandList()) {
+            this.entityInstancing.flush(commandList);
+        } finally {
+            RenderDevice.exitManagedCode();
+        }
+    }
+
     public void beginEntityRendering() {
         this.entityShadowBatch.beginFrame();
         this.entityInstancing.beginBatch();

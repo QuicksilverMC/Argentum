@@ -39,6 +39,7 @@ public final class EntityInstancing {
     private int drawCount;
     private int textureCount;
     private String inactiveReason = "waiting";
+    private boolean outlines;
 
     public EntityInstancing(ModelInstancer backend) {
         this.backend = backend;
@@ -73,6 +74,7 @@ public final class EntityInstancing {
     }
 
     public boolean beginBatch() {
+        this.outlines = false;
         this.resetCaptures();
         this.nameTags.clear();
         this.entityCount = 0;
@@ -96,6 +98,20 @@ public final class EntityInstancing {
     public boolean resumeBatch() {
         this.resetCaptures();
         return Argentum.CONFIG.entityInstancing && this.backend.beginBatch();
+    }
+
+    public boolean capturesOutlines() {
+        return this.outlines;
+    }
+
+    public void beginOutlines() {
+        this.outlines = true;
+    }
+
+    public boolean endOutlines() {
+        boolean outlines = this.outlines;
+        this.outlines = false;
+        return outlines;
     }
 
     public boolean isBatchActive() {

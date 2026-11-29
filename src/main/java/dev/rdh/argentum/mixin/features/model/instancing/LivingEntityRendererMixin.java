@@ -55,16 +55,17 @@ public abstract class LivingEntityRendererMixin {
         EntityInstancing instancing = EntityInstancing.current();
         boolean player = entity instanceof PlayerEntity && this.model instanceof PlayerModel;
         boolean eligible = instancing != null
-                && !this.solidRender
+                && !(this.solidRender && (!instancing.capturesOutlines() || instancing.usesStandardAttributes()))
                 && !entity.isInvisible()
                 && !entity.shouldRenderOnFire()
                 && !(instancing.overlayPassDetected() && celeritas$isTinted(entity))
                 && !(instancing.usesStandardAttributes() && argentum$hasOverlay(entity, tickDelta));
         Identifier texture = eligible ? ((EntityRendererAccessor)this).celeritas$getTextureLocation(entity) : null;
-        try (EntityCapture _ = eligible ? instancing.beginEntity(
+        try (EntityCapture capture = eligible ? instancing.beginEntity(
                 entity, this.model, texture, player, true,
                 EntityInstancing.packedLight(entity, tickDelta), entity.ticks + tickDelta,
                 0.0F, 0.0F, 0.0F, 0.0F) : null) {
+            if (capture != null && this.solidRender) capture.renderSolid();
             original.call(entity, x, y, z, yaw, tickDelta);
         }
     }

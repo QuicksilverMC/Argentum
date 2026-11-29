@@ -14,7 +14,8 @@ public enum InstanceRenderPass {
     GLINT(0),
     ITEM_GLINT(0),
     CREEPER_CHARGE(1),
-    WITHER_CHARGE(2);
+    WITHER_CHARGE(2),
+    SOLID(0);
 
     final int chargePass;
 

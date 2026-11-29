@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(WorldRenderer.class)
 abstract class LobbyEntityTimingMixin {
     @Unique
+    private static final boolean GPU_TIMING = Boolean.parseBoolean(System.getProperty("argentum.lobbyBenchmarkGpuTiming", "true"));
+
+    @Unique
     private final int[] lobbyBenchmark$queries = new int[4];
     @Unique
     private final int[] lobbyBenchmark$samples = new int[4];
@@ -23,7 +26,7 @@ abstract class LobbyEntityTimingMixin {
 
     @WrapMethod(method = "renderEntities")
     private void lobbyBenchmark$timeEntities(Entity camera, Culler culler, float tickDelta, Operation<Void> original) {
-        boolean gpu = GL.getCapabilities().GL_ARB_timer_query;
+        boolean gpu = GPU_TIMING && GL.getCapabilities().GL_ARB_timer_query;
         if (gpu) this.lobbyBenchmark$beginQueries();
         long start = System.nanoTime();
         original.call(camera, culler, tickDelta);

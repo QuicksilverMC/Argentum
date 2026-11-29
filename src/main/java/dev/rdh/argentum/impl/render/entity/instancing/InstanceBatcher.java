@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.model.Model;
 import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.DynamicTexture;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.resource.Identifier;
 
@@ -36,6 +37,7 @@ final class InstanceBatcher {
     private final IntArrayList standardOffsets = new IntArrayList();
     private int standardDraws;
     private int standardTextures;
+    private DynamicTexture white;
 
     InstanceBatcher() {
         for (InstanceRenderPass pass : InstanceRenderPass.values()) {
@@ -65,6 +67,10 @@ final class InstanceBatcher {
     }
 
     void delete(CommandList commandList) {
+        if (this.white != null) {
+            this.white.clearGlId();
+            this.white = null;
+        }
         this.models.values().forEach(model -> model.delete(commandList));
         this.models.clear();
         this.textures.values().forEach(Map::clear);
@@ -94,6 +100,11 @@ final class InstanceBatcher {
         GlStateManager.disableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GlStateManager.disableCull();
+        if (this.has(InstanceRenderPass.SOLID)) {
+            Stats solid = this.renderSolid(commandList, program);
+            draws += solid.draws;
+            textureCount += solid.textures;
+        }
         Stats normal = this.renderPass(commandList, program, InstanceRenderPass.NORMAL);
         draws += normal.draws;
         textureCount += normal.textures;
@@ -335,6 +346,23 @@ final class InstanceBatcher {
             if (batch.count != 0) return true;
         }
         return false;
+    }
+
+    private Stats renderSolid(CommandList commandList, GlProgram<InstanceShader> program) {
+        if (this.white == null) {
+            this.white = new DynamicTexture(1, 1);
+            this.white.getPixels()[0] = -1;
+            this.white.upload();
+        }
+        program.getInterface().setLighting(false, false, false, false);
+        program.getInterface().setChargePass(0);
+        program.getInterface().setTextureArray(false);
+        GlStateManager.bindTexture(this.white.getGlId());
+        int draws = 0;
+        for (TextureBatch batch : this.queued.get(InstanceRenderPass.SOLID)) {
+            if (batch.count != 0) draws += batch.render(commandList, program, false);
+        }
+        return new Stats(draws, 1);
     }
 
     private Stats renderPass(CommandList commandList, GlProgram<InstanceShader> program, InstanceRenderPass pass) {

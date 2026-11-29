@@ -156,6 +156,10 @@ public final class EntityCapture implements AutoCloseable {
         this.currentOverlayColor.set(this.overlayColor);
     }
 
+    public void renderSolid() {
+        this.pass = InstanceRenderPass.SOLID;
+    }
+
     public boolean firstModelPass() {
         if (this.modelPassSeen) {
             return false;
