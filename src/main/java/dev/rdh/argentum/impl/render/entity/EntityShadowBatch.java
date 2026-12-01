@@ -159,6 +159,9 @@ public final class EntityShadowBatch {
             block = world.getBlockState(below).getBlock();
             blocks.put(key, block);
         }
+        if (block.getRenderType() == -1 || !block.isCube()) {
+            return;
+        }
 
         long light = this.light.get(key);
         if (light == Long.MIN_VALUE) {
@@ -167,7 +170,7 @@ public final class EntityShadowBatch {
             light = (long)raw << 32 | Float.floatToRawIntBits(brightness) & 0xffffffffL;
             this.light.put(key, light);
         }
-        if (block.getRenderType() == -1 || (int)(light >>> 32) <= 3 || !block.isCube()) {
+        if ((int)(light >>> 32) <= 3) {
             return;
         }
 
