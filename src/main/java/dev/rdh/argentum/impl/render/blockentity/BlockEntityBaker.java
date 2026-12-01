@@ -177,7 +177,7 @@ public final class BlockEntityBaker {
                 vertex.v = region.v() + source[3] * region.height();
                 vertex.light = this.light;
             }
-            this.push(this.quad, buffers.getRenderPassConfiguration().getMaterialForRenderType(RenderPassConfigurationBuilder.DECAL));
+            this.push(this.quad, buffers.getRenderPassConfiguration().getMaterialForRenderType(RenderPassConfigurationBuilder.MAP_PAGES[map.page()]));
             data.slots.add(map);
         }
         data.frames.add(new BakedItemFrames.Baked(frame.entity(), frame.state()));
