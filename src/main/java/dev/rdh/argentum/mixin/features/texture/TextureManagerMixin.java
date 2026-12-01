@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.rdh.argentum.impl.render.entity.instancing.EntityCapture;
+import dev.rdh.argentum.impl.render.entity.instancing.EntityInstancing;
 
 import java.util.Map;
 
@@ -25,6 +28,12 @@ public abstract class TextureManagerMixin {
         if (capture != null) {
             capture.setTexture(identifier);
         }
+    }
+
+    @WrapOperation(method = "bind", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/TextureUtil;bind(I)V"))
+    private void argentum$deferEntityTexture(int texture, Operation<Void> original) {
+        EntityInstancing instancing = EntityInstancing.current();
+        if (instancing == null || !instancing.deferTexture(texture)) original.call(texture);
     }
 
     @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/TextureUtil;deleteTextures(I)V"))

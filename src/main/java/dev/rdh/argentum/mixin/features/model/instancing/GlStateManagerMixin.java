@@ -6,9 +6,22 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.rdh.argentum.impl.render.entity.instancing.EntityCapture;
+import dev.rdh.argentum.impl.render.entity.instancing.EntityInstancing;
 
 @Mixin(GlStateManager.class)
 public abstract class GlStateManagerMixin {
+    @Inject(method = "bindTexture", at = @At("HEAD"))
+    private static void argentum$dropDeferredTexture(int texture, CallbackInfo ci) {
+        EntityInstancing instancing = EntityInstancing.current();
+        if (instancing != null) instancing.dropDeferredTexture();
+    }
+
+    @Inject(method = "callList", at = @At("HEAD"))
+    private static void argentum$applyDeferredTexture(int list, CallbackInfo ci) {
+        EntityInstancing instancing = EntityInstancing.current();
+        if (instancing != null) instancing.applyDeferredTexture();
+    }
+
     @Inject(method = "matrixMode", at = @At("HEAD"))
     private static void celeritas$captureEntityMatrixMode(int mode, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();

@@ -12,6 +12,8 @@ import net.minecraft.client.render.block.entity.EnchantingTableRenderer;
 import net.minecraft.client.render.block.entity.EnderChestRenderer;
 import net.minecraft.client.render.block.entity.SkullRenderer;
 import net.minecraft.client.render.model.Model;
+import net.minecraft.client.render.platform.GLX;
+import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.resource.model.BakedModel;
 import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
@@ -40,6 +42,8 @@ public final class EntityInstancing {
     private int textureCount;
     private String inactiveReason = "waiting";
     private boolean outlines;
+    private int deferredTexture = -1;
+    private int deferredTextureUnit;
 
     public EntityInstancing(ModelInstancer backend) {
         this.backend = backend;
@@ -224,6 +228,7 @@ public final class EntityInstancing {
     }
 
     public void flush(CommandList commandList) {
+        this.applyDeferredTexture();
         ModelInstancer.BatchStats stats = this.backend.flush(commandList);
         this.instanceCount += stats.instances();
         this.drawCount += stats.draws();
@@ -236,6 +241,7 @@ public final class EntityInstancing {
     }
 
     public void discardBatch() {
+        this.applyDeferredTexture();
         this.resetCaptures();
         this.nameTags.clear();
         this.backend.discardBatch();
@@ -253,6 +259,36 @@ public final class EntityInstancing {
 
     ModelInstancer backend() {
         return this.backend;
+    }
+
+    public boolean deferTexture(int texture) {
+        if (this.activeCapture == null || this.usesStandardAttributes()) {
+            return false;
+        }
+        if (this.deferredTexture >= 0 && this.deferredTextureUnit != GlStateManager.texture) {
+            this.applyDeferredTexture();
+        }
+        this.deferredTextureUnit = GlStateManager.texture;
+        this.deferredTexture = texture == GlStateManager.TEXTURES[GlStateManager.texture].texture ? -1 : texture;
+        return true;
+    }
+
+    public void dropDeferredTexture() {
+        if (this.deferredTextureUnit == GlStateManager.texture) {
+            this.deferredTexture = -1;
+        }
+    }
+
+    public void applyDeferredTexture() {
+        int texture = this.deferredTexture;
+        if (texture < 0) {
+            return;
+        }
+        this.deferredTexture = -1;
+        int unit = GlStateManager.texture;
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0 + this.deferredTextureUnit);
+        GlStateManager.bindTexture(texture);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);
     }
 
     EntityCapture activeCapture() {
