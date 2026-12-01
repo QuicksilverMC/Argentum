@@ -18,6 +18,7 @@ import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.mixin.features.model.instancing.ModelPartAccessor;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 
@@ -464,10 +465,14 @@ public final class EntityCapture implements AutoCloseable {
             this.boundTexture = part.argentum$getTexture();
         }
         this.pushMatrix();
-        this.translate(part.translateX, part.translateY, part.translateZ);
-        this.translate(part.x * scale, part.y * scale, part.z * scale);
-        this.matrices.rotateZ(part.rotationZ).rotateY(part.rotationY).rotateX(part.rotationX);
-        this.matrices.scale(part.argentum$getScale());
+        this.translate(part.translateX + part.x * scale, part.translateY + part.y * scale, part.translateZ + part.z * scale);
+        if (part.rotationZ != 0.0F || part.rotationY != 0.0F || part.rotationX != 0.0F) {
+            this.matrices.rotateZYX(part.rotationZ, part.rotationY, part.rotationX);
+        }
+        Vector3f partScale = part.argentum$getScale();
+        if (partScale.x != 1.0F || partScale.y != 1.0F || partScale.z != 1.0F) {
+            this.matrices.scale(partScale);
+        }
 
         if (part.argentum$areBoxesVisible() && !part.boxes.isEmpty() && !this.submitBoxes(part, scale)) {
             this.submit(this.modelFor(part).getGeometry(part, scale), this.matrices);
@@ -500,8 +505,7 @@ public final class EntityCapture implements AutoCloseable {
             return false;
         }
         for (BoxTemplate template : templates) {
-            this.boxMatrix.set(this.matrices)
-                    .translate(template.originX() * scale, template.minY() * scale, template.minZ() * scale)
+            this.matrices.translate(template.originX() * scale, template.minY() * scale, template.minZ() * scale, this.boxMatrix)
                     .scale(template.spanX() * scale, template.spanY() * scale, template.spanZ() * scale);
             this.submit(this.owner.backend().boxGeometry(template.flipped()), this.boxMatrix, template);
         }
