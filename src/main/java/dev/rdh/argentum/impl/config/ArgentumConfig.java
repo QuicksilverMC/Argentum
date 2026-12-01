@@ -24,6 +24,7 @@ public class ArgentumConfig {
     public boolean translucencySorting = true;
     public boolean renderPassOptimization = true;
     public boolean animateOnlyVisibleTextures = true;
+    public int maxAnimationDistance = 17; // 1-16 chunks, 17 = Unlimited
     public int chunkFadeInDuration = 0;
     public FogShape fogShape = FogShape.SPHERICAL;
     public boolean useSkyFog = false;
@@ -54,6 +55,7 @@ public class ArgentumConfig {
         this.chunkFadeInDuration = Math.clamp(this.chunkFadeInDuration, 0, 2000);
         this.cpuRenderAheadLimit = Math.clamp(this.cpuRenderAheadLimit, 0, 9);
         this.biomeBlendRadius = Math.clamp(this.biomeBlendRadius, 0, 14);
+        this.maxAnimationDistance = Math.clamp(this.maxAnimationDistance, 1, 17);
         if (this.asyncOcclusion == null) {
             this.asyncOcclusion = AsyncOcclusionMode.EVERYTHING;
         }

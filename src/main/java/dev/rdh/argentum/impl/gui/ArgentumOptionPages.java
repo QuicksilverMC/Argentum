@@ -90,6 +90,7 @@ public final class ArgentumOptionPages {
         private static final OptionIdentifier<Void> FULLSCREEN_MODE = OptionIdentifier.create(Argentum.ID, "fullscreen_mode");
         private static final OptionIdentifier<Void> FULLSCREEN_RESOLUTION = OptionIdentifier.create(Argentum.ID, "fullscreen_resolution");
         private static final OptionIdentifier<Void> VERTEX_FORMAT = OptionIdentifier.create(Argentum.ID, "vertex_format");
+        private static final OptionIdentifier<Void> MAX_ANIMATION_DISTANCE = OptionIdentifier.create(Argentum.ID, "max_animation_distance");
     }
 
     private ArgentumOptionPages() {
@@ -391,6 +392,15 @@ public final class ArgentumOptionPages {
                         OptionImpact.HIGH,
                         (config, value) -> config.animateOnlyVisibleTextures = value,
                         config -> config.animateOnlyVisibleTextures, OptionFlag.REQUIRES_RENDERER_UPDATE))
+                .add(option(int.class, CONFIG_STORAGE, Option.MAX_ANIMATION_DISTANCE)
+                        .setControl(option -> new SliderControl(option, 1, 17, 1,
+                                value -> value >= 17
+                                        ? text("value.unlimited")
+                                        : optionText(Option.MAX_ANIMATION_DISTANCE, "value", value)))
+                        .setBinding((config, value) -> config.maxAnimationDistance = value, config -> config.maxAnimationDistance)
+                        .setEnabledPredicate(() -> CONFIG.animateOnlyVisibleTextures)
+                        .setImpact(OptionImpact.VARIES)
+                        .build())
                 .add(toggle(Option.FONT_BATCHING, OptionImpact.HIGH, (config3, value2) -> config3.fontBatching = value2, config4 -> config4.fontBatching))
                 .add(toggle(Option.GUI_ITEM_ATLAS, OptionImpact.HIGH,
                         (config, value) -> config.guiItemAtlas = value, config -> config.guiItemAtlas))
