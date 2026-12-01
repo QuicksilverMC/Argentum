@@ -11,6 +11,7 @@ import net.minecraft.util.math.Vec3i;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import org.embeddedt.embeddium.impl.gl.device.CommandList;
 import org.embeddedt.embeddium.impl.model.quad.BakedQuadView;
@@ -29,18 +30,22 @@ final class BakedItemGeometryCache {
     private final Reference2ReferenceOpenHashMap<BakedModel, Int2ObjectMap<InstanceGeometry>> fixedGeometries = new Reference2ReferenceOpenHashMap<>();
     private final Reference2ReferenceOpenHashMap<BakedModel, Int2ObjectMap<InstanceGeometry>> blockGeometries = new Reference2ReferenceOpenHashMap<>();
 
-    private final Reference2ReferenceOpenHashMap<BakedModel, Boolean> layeredItems = new Reference2ReferenceOpenHashMap<>();
+    private final Reference2IntOpenHashMap<BakedModel> highestTints = new Reference2IntOpenHashMap<>();
 
     private final IntArrayList tintKey = new IntArrayList();
 
     /** {@return whether the model has layers past the first} Those are the ones a mod may want to draw separately. */
     boolean isLayered(BakedModel model) {
-        return this.layeredItems.computeIfAbsent(model, ignored -> {
+        return this.highestTint(model) > 0;
+    }
+
+    private int highestTint(BakedModel model) {
+        return this.highestTints.computeIfAbsent(model, ignored -> {
             int highest = -1;
             for (Direction direction : Direction.values()) {
                 highest = highestTintIndex(model.getQuads(direction), highest);
             }
-            return highestTintIndex(model.getQuads(), highest) > 0;
+            return highestTintIndex(model.getQuads(), highest);
         });
     }
 
@@ -50,7 +55,7 @@ final class BakedItemGeometryCache {
         }
         var byTint = this.itemGeometries.computeIfAbsent(model, ignored -> new Object2ReferenceOpenHashMap<>());
         IntArrayList key = this.tintKey;
-        fillTints(key, model, item);
+        this.fillTints(key, model, item);
         InstanceGeometry geometry = byTint.get(key);
         if (geometry == null) {
             IntArrayList stored = new IntArrayList(key);
@@ -87,7 +92,7 @@ final class BakedItemGeometryCache {
         delete(this.itemGeometries, commandList);
         delete(this.fixedGeometries, commandList);
         delete(this.blockGeometries, commandList);
-        this.layeredItems.clear();
+        this.highestTints.clear();
     }
 
     private static void delete(Map<BakedModel, ? extends Map<?, InstanceGeometry>> geometries,
@@ -100,13 +105,8 @@ final class BakedItemGeometryCache {
         return Math.clamp((int) (value * 255.0F + 0.5F), 0, 255);
     }
 
-    private static void fillTints(IntArrayList output, BakedModel model, ItemStack item) {
-        int highest = -1;
-        for (Direction direction : Direction.values()) {
-            highest = highestTintIndex(model.getQuads(direction), highest);
-        }
-        highest = highestTintIndex(model.getQuads(), highest);
-
+    private void fillTints(IntArrayList output, BakedModel model, ItemStack item) {
+        int highest = this.highestTint(model);
         output.clear();
         for (int index = 0; index <= highest; index++) {
             output.add(item.getItem().getDisplayColor(item, index) | 0xFF000000);
