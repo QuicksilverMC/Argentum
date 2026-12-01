@@ -7,6 +7,7 @@ import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
 import dev.rdh.argentum.api.render.instancing.TextureArrayManager;
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.model.Model;
@@ -30,6 +31,9 @@ import org.joml.Vector4fc;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.Platform;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public final class ModelInstancer {
     private final InstanceBatcher batcher = new InstanceBatcher();
@@ -57,6 +61,8 @@ public final class ModelInstancer {
     private Identifier selectedTexture;
     private InstanceRenderPass selectedPass;
     private InstanceBatcher.TextureBatch selectedTextureBatch;
+    private final EnumMap<InstanceRenderPass, Reference2ObjectOpenHashMap<Identifier, Selected>> selections = new EnumMap<>(InstanceRenderPass.class);
+    private int selectionsFrame = -1;
     private ArrowGeometry arrowGeometry;
 
     public boolean beginBatch() {
@@ -292,6 +298,7 @@ public final class ModelInstancer {
         this.selectedFrame = -1;
         this.selectedTexture = null;
         this.selectedPass = null;
+        this.selections.clear();
         this.selectedTextureBatch = null;
     }
 
@@ -305,8 +312,24 @@ public final class ModelInstancer {
             id = 0;
         }
         if (this.selectedFrame == this.frame && this.selectedPass == pass && this.selectedKind == kind
-                && this.selectedId == id && texture.equals(this.selectedTexture)) {
+                && this.selectedId == id && (texture == this.selectedTexture || texture.equals(this.selectedTexture))) {
             return this.selectedTextureBatch;
+        }
+
+        Reference2ObjectOpenHashMap<Identifier, Selected> selections = null;
+        if (!this.standardAttributes) {
+            if (this.selectionsFrame != this.frame) {
+                this.selections.values().forEach(Map::clear);
+                this.selectionsFrame = this.frame;
+            }
+            selections = this.selections.computeIfAbsent(pass, ignored -> new Reference2ObjectOpenHashMap<>());
+            Selected selected = selections.get(texture);
+            if (selected != null) {
+                this.selectedTextureLayer = selected.layer();
+                this.selectedTextureBatch = selected.batch();
+                this.rememberSelection(texture, pass, kind, id);
+                return this.selectedTextureBatch;
+            }
         }
 
         TextureArrayManager.Selection selection = null;
@@ -325,12 +348,20 @@ public final class ModelInstancer {
             this.selectedTextureLayer = 0;
             this.selectedTextureBatch = this.batcher.texture(texture, kind, id, pass);
         }
+        if (selections != null) selections.put(texture, new Selected(this.selectedTextureBatch, this.selectedTextureLayer));
+        this.rememberSelection(texture, pass, kind, id);
+        return this.selectedTextureBatch;
+    }
+
+    private void rememberSelection(Identifier texture, InstanceRenderPass pass, InstanceKind kind, int id) {
         this.selectedFrame = this.frame;
         this.selectedTexture = texture;
         this.selectedPass = pass;
         this.selectedKind = kind;
         this.selectedId = id;
-        return this.selectedTextureBatch;
+    }
+
+    private record Selected(InstanceBatcher.TextureBatch batch, int layer) {
     }
 
     private boolean initialize() {
