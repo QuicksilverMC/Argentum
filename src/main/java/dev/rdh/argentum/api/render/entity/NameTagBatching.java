@@ -1,0 +1,55 @@
+package dev.rdh.argentum.api.render.entity;
+
+import net.minecraft.client.render.platform.GLX;
+import net.minecraft.client.render.platform.GlStateManager;
+
+import dev.rdh.argentum.impl.render.entity.NameTagBatch;
+import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
+
+public final class NameTagBatching {
+    private NameTagBatching() {
+    }
+
+    /**
+     * Draws name tags rendered outside the entity pass as one batch, or directly when batching is unavailable.
+     * Call on the render thread in {@code GL_MODELVIEW} mode with no shader program bound.
+     * <p>
+     * Each task draws one tag, starts from the world camera's model-view, and undoes its own transforms. Only
+     * {@link GlStateManager} transforms and its depth, blend, alpha, cull and unit 0 texture state are captured; set
+     * the tag's light inside the task with {@link GLX#multiTexCoord2f} on {@link GLX#GL_TEXTURE1}. Fog, projection
+     * and lightmap state must not change during the batch. All backgrounds are drawn before any text, so
+     * overlapping tags may layer differently than when drawn directly.
+     */
+    public static void batch(Iterable<? extends Runnable> tags) {
+        ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
+        if (renderer == null || NameTagBatch.active() != null) {
+            draw(tags);
+            return;
+        }
+        NameTagBatch batch = renderer.getNameTagBatch();
+        batch.begin(renderer.createChunkRenderMatrices().modelView());
+        try {
+            draw(tags);
+        } catch (RuntimeException | Error exception) {
+            batch.discard();
+            throw exception;
+        }
+        batch.end();
+    }
+
+    private static void draw(Iterable<? extends Runnable> tags) {
+        for (Runnable tag : tags) {
+            NameTagBatch batch = NameTagBatch.active();
+            if (batch == null) {
+                tag.run();
+                continue;
+            }
+            batch.enter();
+            try {
+                tag.run();
+            } finally {
+                batch.exit();
+            }
+        }
+    }
+}
