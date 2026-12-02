@@ -24,9 +24,11 @@ public final class PylonFullscreen {
 
     public static boolean sync() {
         if (!SUPPORTED) return false;
-        FullscreenMode fullscreenMode = Argentum.CONFIG.exclusiveFullscreen ? FullscreenMode.EXCLUSIVE
-                : OVERHANGING_SUPPORTED && Argentum.CONFIG.overhangingBorderless ? FullscreenMode.OVERHANG
-                : FullscreenMode.BORDERLESS;
+        FullscreenMode fullscreenMode = switch (Argentum.CONFIG.fullscreenMode.fallback()) {
+            case BORDERLESS -> FullscreenMode.BORDERLESS;
+            case OVERHANG -> FullscreenMode.OVERHANG;
+            case EXCLUSIVE -> FullscreenMode.EXCLUSIVE;
+        };
         DisplayMode mode = configuredMode(Argentum.CONFIG);
         DisplaySdl display = DisplaySdl.instance();
         boolean changed = display.getFullscreenMode() == fullscreenMode

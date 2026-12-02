@@ -130,18 +130,19 @@ public final class ArgentumOptionPages {
                         .setControl(TickBoxControl::new)
                         .setBinding((options, value) -> options.fullscreen = value, options -> options.fullscreen)
                         .build())
-                .addConditionally(PylonFullscreen.SUPPORTED, () -> option(int.class, CONFIG_FULLSCREEN, Option.FULLSCREEN_MODE)
-						.setTooltip(optionText(Option.FULLSCREEN_MODE, PylonFullscreen.OVERHANGING_SUPPORTED ? "tooltip_windows" : "tooltip"))
-						.setControl(option1 -> PylonFullscreen.OVERHANGING_SUPPORTED
-								? new CyclingControl<>(option1, new Integer[]{0, 1, 2},
-										new TextComponent[]{text("value.experimental_borderless"), text("value.borderless"), text("value.exclusive")})
-								: new CyclingControl<>(option1, new Integer[]{0, 2},
-										new TextComponent[]{text("value.borderless"), text("value.exclusive")}))
-						.setBinding((config1, value1) -> {
-							config1.exclusiveFullscreen = value1 == 2;
-							config1.overhangingBorderless = value1 == 1;
-						}, config1 -> config1.exclusiveFullscreen ? 2 : config1.overhangingBorderless && PylonFullscreen.OVERHANGING_SUPPORTED ? 1 : 0)
-						.build())
+                .addConditionally(PylonFullscreen.SUPPORTED, () -> option(ArgentumConfig.FullscreenMode.class, CONFIG_FULLSCREEN, Option.FULLSCREEN_MODE)
+                        .setTooltip(optionText(Option.FULLSCREEN_MODE, PylonFullscreen.OVERHANGING_SUPPORTED ? "tooltip_windows" : "tooltip"))
+                        .setControl(option -> PylonFullscreen.OVERHANGING_SUPPORTED
+                                ? new CyclingControl<>(option, ArgentumConfig.FullscreenMode.class, new TextComponent[]{
+                                        text("value.borderless"), text("value.compatibility_borderless"), text("value.exclusive")
+                                })
+                                : new CyclingControl<>(option, new ArgentumConfig.FullscreenMode[]{
+                                        ArgentumConfig.FullscreenMode.BORDERLESS, ArgentumConfig.FullscreenMode.EXCLUSIVE
+                                }, new TextComponent[]{
+                                        text("value.borderless"), text("value.exclusive")
+                                }))
+                        .setBinding((config, value) -> config.fullscreenMode = value, config -> config.fullscreenMode.fallback())
+                        .build())
                 .addConditionally(PylonFullscreen.SUPPORTED, () -> {
                     DisplayMode[] modes = PylonFullscreen.displayModes();
                     return option(int.class, CONFIG_FULLSCREEN, Option.FULLSCREEN_RESOLUTION)
@@ -156,7 +157,7 @@ public final class ArgentumOptionPages {
                                 config.fullscreenHeight = mode != null ? mode.getHeight() : 0;
                                 config.fullscreenRefreshRate = mode != null ? mode.getFrequency() : 0;
                             }, config -> 1 + Arrays.asList(modes).indexOf(PylonFullscreen.configuredMode(config)))
-                            .setEnabledPredicate(() -> Argentum.CONFIG.exclusiveFullscreen)
+                            .setEnabledPredicate(() -> Argentum.CONFIG.fullscreenMode == ArgentumConfig.FullscreenMode.EXCLUSIVE)
                             .build();
                 })
                 .add(option(int.class, VANILLA, StandardOptions.Option.MAX_FRAMERATE)
