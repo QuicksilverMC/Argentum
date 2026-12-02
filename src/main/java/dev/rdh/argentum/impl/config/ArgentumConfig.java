@@ -3,6 +3,7 @@ package dev.rdh.argentum.impl.config;
 import org.embeddedt.embeddium.impl.render.chunk.occlusion.AsyncOcclusionMode;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkMeshFormats;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
+import org.lwjgl.system.Platform;
 
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService.FogShape;
@@ -42,8 +43,7 @@ public class ArgentumConfig {
     public boolean directRendering = false;
     public boolean greedyRenderThread = false;
     public boolean explicitVsyncOption = true; // file only
-    public boolean exclusiveFullscreen = false;
-    public boolean compatibilityBorderless = false;
+    public FullscreenMode fullscreenMode = FullscreenMode.BORDERLESS;
     public int fullscreenWidth = 0; // 0 = desktop mode
     public int fullscreenHeight = 0;
     public int fullscreenRefreshRate = 0;
@@ -62,6 +62,9 @@ public class ArgentumConfig {
         }
         if (this.vertexFormat == null) {
             this.vertexFormat = VertexFormat.COMPACT;
+        }
+        if (this.fullscreenMode == null) {
+            this.fullscreenMode = FullscreenMode.BORDERLESS;
         }
     }
 
@@ -82,6 +85,16 @@ public class ArgentumConfig {
             } else {
                 return this;
             }
+        }
+    }
+
+    public enum FullscreenMode {
+        BORDERLESS,
+        OVERHANG,
+        EXCLUSIVE;
+
+        public FullscreenMode fallback() {
+            return this == OVERHANG && Platform.get() != Platform.WINDOWS ? BORDERLESS : this;
         }
     }
 }
