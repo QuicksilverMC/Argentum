@@ -510,7 +510,9 @@ public final class EndPortalRenderer {
             shader.q().set(this.q.flip());
             shader.colors().set(this.colors.flip());
             shader.settings().set(this.settings);
-            shader.addAlpha().setInt(this.addAlpha);
+            if (shader.addAlpha() != null) {
+                shader.addAlpha().setInt(this.addAlpha);
+            }
             shader.fog().setup();
             GlStateManager.bindTexture(this.texture);
             this.buildReplay();
@@ -737,7 +739,7 @@ public final class EndPortalRenderer {
             this(ctx.bindUniform("uTexture", GlUniformInt::new), ctx.bindUniform("uLightmap", GlUniformInt::new),
                     ctx.bindUniform("uS[0]", UniformVectors::new), ctx.bindUniform("uT[0]", UniformVectors::new),
                     ctx.bindUniform("uQ[0]", UniformVectors::new), ctx.bindUniform("uColors[0]", UniformVectors::new),
-                    ctx.bindUniform("uSettings", GlUniformFloat4v::new), ctx.bindUniform("uAddAlpha", GlUniformInt::new), fog.create(ctx, environment));
+                    ctx.bindUniform("uSettings", GlUniformFloat4v::new), ctx.bindUniformIfPresent("uAddAlpha", GlUniformInt::new), fog.create(ctx, environment));
         }
     }
 }
