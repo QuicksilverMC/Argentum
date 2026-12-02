@@ -14,8 +14,10 @@ import org.embeddedt.embeddium.impl.gl.shader.ShaderType;
 import org.embeddedt.embeddium.impl.gl.shader.uniform.GlUniformFloat;
 import org.embeddedt.embeddium.impl.gl.shader.uniform.GlUniformFloat4v;
 import org.embeddedt.embeddium.impl.gl.shader.uniform.GlUniformInt;
+import org.embeddedt.embeddium.impl.render.chunk.fog.FogService;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkFogMode;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderComponent;
+import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderEnvironment;
 import org.embeddedt.embeddium.impl.render.shader.ShaderLoader;
 import org.joml.Matrix4fc;
 import org.lwjgl.BufferUtils;
@@ -53,6 +55,19 @@ final class NameTagInstancing {
     private static final GlVertexFormat INSTANCE_FORMAT = GlVertexFormat.builder(2 * Float.BYTES)
             .addElement("aRef", 0, GlVertexAttributeFormat.FLOAT, 2, false, false)
             .build();
+    private static final float[] FOG_COLOR = new float[4];
+    private static final FloatBuffer FOG_COLOR_BUFFER = BufferUtils.createFloatBuffer(16);
+    private static final ChunkShaderEnvironment ENVIRONMENT = new ChunkShaderEnvironment(new FogService() {
+        private final FogService fog = ArgentumFogService.INSTANCE;
+
+        @Override public float getFogEnd() { return this.fog.getFogEnd(); }
+        @Override public float getFogStart() { return this.fog.getFogStart(); }
+        @Override public float getFogDensity() { return this.fog.getFogDensity(); }
+        @Override public int getFogShapeIndex() { return this.fog.getFogShapeIndex(); }
+        @Override public float getFogCutoff() { return this.fog.getFogCutoff(); }
+        @Override public float[] getFogColor() { return FOG_COLOR; }
+        @Override public ChunkShaderComponent.Factory<?> getFogMode() { return this.fog.getFogMode(); }
+    });
 
     private final Map<ChunkShaderComponent.Factory<?>, GlProgram<NameTagShader>> programs = new Object2ObjectOpenHashMap<>();
     private final FloatBuffer quadUpload = BufferUtils.createFloatBuffer(QUADS_PER_ROW * QUAD_TEXELS * 4);
@@ -72,6 +87,7 @@ final class NameTagInstancing {
     private int quadColumn;
     private int tagCount;
     private GlProgram<NameTagShader> program;
+    private int previousProgram;
 
     boolean available() {
         if (!this.initialized) {
@@ -190,6 +206,11 @@ final class NameTagInstancing {
         }
         this.tags.clear();
 
+        GL11.glGetFloatv(GL11.GL_FOG_COLOR, FOG_COLOR_BUFFER.clear());
+        FOG_COLOR_BUFFER.get(FOG_COLOR, 0, 3);
+        FOG_COLOR[3] = 1.0F;
+        this.previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+
         GL13.glActiveTexture(GL13.GL_TEXTURE2);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.quadTexture);
         GL13.glActiveTexture(GL13.GL_TEXTURE3);
@@ -219,10 +240,11 @@ final class NameTagInstancing {
 
     void end() {
         this.program = null;
+        GL20.glUseProgram(this.previousProgram);
         GL13.glActiveTexture(GL13.GL_TEXTURE2);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, GlStateManager.TEXTURES[2].texture);
         GL13.glActiveTexture(GL13.GL_TEXTURE3);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, GlStateManager.TEXTURES[3].texture);
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + GlStateManager.texture);
         this.tagCount = 0;
     }
@@ -322,7 +344,7 @@ final class NameTagInstancing {
                     ctx.bindUniform("uLightmapped", GlUniformInt::new),
                     ctx.bindUniform("uAlphaRef", GlUniformFloat::new),
                     ctx.bindUniform("uTexelSizes", GlUniformFloat4v::new),
-                    fogFactory.create(ctx, ArgentumFogService.ENVIRONMENT));
+                    fogFactory.create(ctx, ENVIRONMENT));
         }
     }
 }
