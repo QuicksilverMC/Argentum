@@ -28,3 +28,5 @@ The [`cera`](/cera) subproject reimplements MCPatcher/OptiFine resource pack ext
 All Rights Reserved.
 
 The Celeritas jar Argentum bundles remains licensed under the [GNU Lesser General Public License, version 3](https://www.gnu.org/licenses/lgpl-3.0.html).
+
+SwanSong, which Cera includes, is licensed under the [Open Software License, version 3.0](https://github.com/vfx-dev/SwanSong/blob/master/LICENSE) and is included with permission from Ven and FalsePattern.
