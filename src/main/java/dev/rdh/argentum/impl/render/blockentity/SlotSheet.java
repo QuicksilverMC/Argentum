@@ -133,7 +133,7 @@ public final class SlotSheet {
     private void write(int page, int slotX, int slotY, int[] pixels) {
         int[][] levels = new int[this.mipLevels + 1][];
         levels[0] = pixels;
-        int previous = GlStateManager.TEXTURES[0].texture;
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GlStateManager.bindTexture(this.pages[page]);
         TextureUtil.upload(TextureUtil.generateMipmaps(this.mipLevels, this.slotWidth, levels), this.slotWidth, this.slotHeight,
                 slotX, slotY, false, false);
@@ -158,7 +158,7 @@ public final class SlotSheet {
     private int addPage() {
         if (!this.ownsPages || this.pageCount == this.pages.length) return -1;
         int texture = TextureUtil.genTextures();
-        int previous = GlStateManager.TEXTURES[0].texture;
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         TextureUtil.prepare(texture, this.mipLevels, this.width, this.height);
         GlStateManager.bindTexture(previous);
         this.pages[this.pageCount] = texture;
