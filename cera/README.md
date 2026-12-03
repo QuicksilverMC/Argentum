@@ -2,6 +2,7 @@
 Cera is a companion mod for Argentum that reimplements MCPatcher/OptiFine resource pack extensions, while having minimal performance overhead.
 
 ## Features
+- Shaders (supports most packs OptiFine for 1.8 does) through the [SwanSong](https://github.com/vfx-dev/SwanSong) engine
 - Connected textures
 - Dynamic lights
 - Custom item textures
@@ -10,6 +11,7 @@ Cera is a companion mod for Argentum that reimplements MCPatcher/OptiFine resour
 - Custom skyboxes
 - Custom GUIs
 - Entity/GUI animated textures
+- Custom entity models
 - Random mob textures
 - Custom world recoloring
 - Emissive textures
@@ -19,7 +21,3 @@ Cera is a companion mod for Argentum that reimplements MCPatcher/OptiFine resour
 - Custom panorama
 - HD fonts
 - Full configurability through Argentum's video settings menu
-
-The only thing missing but planned is custom entity models, which is being deferred at the moment due to its complexity.
-
-Shaders will be their own mod.
