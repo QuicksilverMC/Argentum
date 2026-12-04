@@ -1,5 +1,6 @@
 package dev.rdh.argentum.api.render.instancing;
 
+import org.jetbrains.annotations.Nullable;
 import dev.rdh.argentum.mixin.features.model.instancing.BoxAccessor;
 
 import net.minecraft.client.render.model.Box;
@@ -8,12 +9,8 @@ import net.minecraft.client.render.model.Polygon;
 import net.minecraft.client.render.model.Vertex;
 
 /**
- * A box reduced to the arguments vanilla built it from, so the whole thing can be drawn from one shared unit cube
- * with the parameters carried per instance.
- * <p>
- * Nothing keeps those arguments around - {@link Box} stores only its corners and the polygons it baked - so they are
- * recovered and then checked by rebuilding every vertex and comparing against what is actually there. A box that
- * does not reproduce exactly is not ours to draw, and the caller falls back to per-part geometry.
+ * A shared unit cuboid per instance, with the arguments vanilla used to build a {@link Box} from it.
+ * Vanilla doesn't keep them, so {@link #of} recovers them and checks the result by rebuilding every vertex.
  */
 public record BoxTemplate(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
                           int textureU, int textureV, int sizeX, int sizeY, int sizeZ,
@@ -32,15 +29,16 @@ public record BoxTemplate(float minX, float minY, float minZ, float maxX, float 
     };
 
     /**
-     * Per face, the u and v rectangle as coefficients of (1, sizeX, sizeY, sizeZ) added to the texture origin:
-     * {u1, u2} then {v1, v2}, each as {sizeX coefficient, sizeY coefficient, sizeZ coefficient}.
+     * Per face, {near, far} edge coefficients: u is {@code textureU + FACE_U * sizeX + FACE_U_Z * sizeZ}, and v is
+     * {@code textureV + FACE_V * sizeY + FACE_V_Z * sizeZ}.
      */
     public static final int[][] FACE_U = {{1, 1}, {0, 0}, {0, 1}, {1, 2}, {0, 1}, {1, 2}};
     public static final int[][] FACE_U_Z = {{1, 2}, {0, 1}, {1, 1}, {1, 1}, {1, 1}, {2, 2}};
     public static final int[][] FACE_V = {{0, 1}, {0, 1}, {0, 0}, {0, 0}, {0, 1}, {0, 1}};
     public static final int[][] FACE_V_Z = {{1, 1}, {1, 1}, {0, 1}, {1, 0}, {1, 1}, {1, 1}};
 
-    public static BoxTemplate of(ModelPart part, Box box) {
+    /** {@return the template {@code box} was built from, or {@code null} if it doesn't match one exactly} */
+    public static @Nullable BoxTemplate of(ModelPart part, Box box) {
         Polygon[] faces = ((BoxAccessor)box).celeritas$getFaces();
         if (faces.length != 6) {
             return null;
@@ -145,6 +143,7 @@ public record BoxTemplate(float minX, float minY, float minZ, float maxX, float 
         return this.flipped ? this.maxX : this.minX;
     }
 
+    /** {@return the box's size along x, negative when mirrored} */
     public float spanX() {
         return this.flipped ? this.minX - this.maxX : this.maxX - this.minX;
     }

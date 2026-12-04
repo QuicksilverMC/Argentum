@@ -10,7 +10,14 @@ import org.lwjgl.BufferUtils;
 
 import java.nio.FloatBuffer;
 
+/**
+ * A model part baked into quads, 12 floats per vertex: position, texture uv, normal, then RGBA color (all white).
+ *
+ * @param vertices    the vertex data, ready to read
+ * @param vertexCount the number of vertices
+ */
 public record ModelPartGeometry(FloatBuffer vertices, int vertexCount) {
+    /** {@return {@code part}'s boxes, with positions multiplied by {@code scale}} */
     public static ModelPartGeometry create(ModelPart part, float scale) {
         int vertexCount = 0;
         for (Box box : part.boxes) {

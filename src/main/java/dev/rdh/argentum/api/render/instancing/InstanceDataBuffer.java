@@ -5,6 +5,10 @@ import org.lwjgl.BufferUtils;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 
+/**
+ * Growable per-instance records of {@code stride} ints. Subclasses should write a record into {@link #data()}
+ * at {@link #appendOffset()}, then call {@link #finishInstance()}.
+ */
 public abstract class InstanceDataBuffer {
     private final int stride;
     private final int positionOffset;
@@ -16,6 +20,9 @@ public abstract class InstanceDataBuffer {
     private int size;
     private int count;
 
+    /**
+     * @param positionOffset where each record keeps its camera-relative position, as three floats, for sorting
+     */
     protected InstanceDataBuffer(int stride, int positionOffset, int initialCapacity) {
         this.stride = stride;
         this.positionOffset = positionOffset;
@@ -28,6 +35,7 @@ public abstract class InstanceDataBuffer {
         this.count = 0;
     }
 
+    /** {@return the offset of the next record in {@link #data()}, growing it if needed} */
     protected final int appendOffset() {
         if (this.size + this.stride > this.data.length) {
             this.data = Arrays.copyOf(this.data, this.data.length * 2);
@@ -48,6 +56,7 @@ public abstract class InstanceDataBuffer {
         return this.count;
     }
 
+    /** Sorts records farthest from the camera first. */
     public final void sortBackToFront() {
         int count = this.count;
         if (count < 2) return;
@@ -103,6 +112,7 @@ public abstract class InstanceDataBuffer {
         this.order[second] = index;
     }
 
+    /** {@return the records in a buffer ready to upload; it is reused, so only valid until the next call} */
     public final IntBuffer upload() {
         if (this.upload.capacity() < this.size) {
             this.upload = BufferUtils.createIntBuffer(this.data.length);

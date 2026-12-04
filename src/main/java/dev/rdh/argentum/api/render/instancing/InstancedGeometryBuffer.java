@@ -15,6 +15,7 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
+/** Static geometry drawn as quads once per instance, with a stream buffer for the instance data. */
 public final class InstancedGeometryBuffer {
     private final FloatBuffer vertices;
     private final GlVertexFormat vertexFormat;
@@ -33,6 +34,7 @@ public final class InstancedGeometryBuffer {
         return this.vertices;
     }
 
+    /** Creates the GL objects and uploads the geometry, if not done already. */
     public void initialize(CommandList commandList) {
         if (this.tessellation != null) {
             return;
@@ -54,16 +56,19 @@ public final class InstancedGeometryBuffer {
         }
     }
 
+    /** Uploads {@code instances}, then draws. */
     public void draw(CommandList commandList, IntBuffer instances, int vertexCount, int instanceCount) {
         this.upload(commandList, instances);
         this.draw(commandList, vertexCount, instanceCount);
     }
 
+    /** Replaces the instance data, initializing first if needed. */
     public void upload(CommandList commandList, IntBuffer instances) {
         this.initialize(commandList);
         commandList.uploadData(this.instanceBuffer, MemoryUtil.memAddress(instances), (long)instances.remaining() * Integer.BYTES, GlBufferUsage.STREAM_DRAW);
     }
 
+    /** Draws the currently uploaded instances. */
     public void draw(CommandList commandList, int vertexCount, int instanceCount) {
         this.tessellation.bind(commandList);
         try {
@@ -73,6 +78,7 @@ public final class InstancedGeometryBuffer {
         }
     }
 
+    /** Frees the GL objects. The buffer can be initialized again afterwards. */
     public void delete(CommandList commandList) {
         InstanceObserver observer = Minecraft.getInstance().argentum$getInstanceObserver();
         if (observer != null) {

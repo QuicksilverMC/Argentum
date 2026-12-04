@@ -18,6 +18,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
+/** Option storage backed by a JSON file, written atomically on every save. */
 public final class JsonOptionStorage<T> implements OptionStorage<T> {
     private static final Logger LOGGER = LogManager.getLogger(JsonOptionStorage.class);
     private final Gson gson;
@@ -33,6 +34,12 @@ public final class JsonOptionStorage<T> implements OptionStorage<T> {
         this.data = data;
     }
 
+    /**
+     * Loads {@code path}, or uses {@code defaults} if it is missing or unreadable, then saves straight away. An
+     * unreadable file is kept beside it with a {@code .broken} suffix.
+     *
+     * @param validator fixes invalid values in place; runs before every save
+     */
     public static <T> JsonOptionStorage<T> load(Path path, Class<T> type, UnaryOperator<GsonBuilder> gsonConfig, Supplier<T> defaults, Consumer<T> validator) {
         Gson gson = gsonConfig.apply(new GsonBuilder()).create();
         T data = defaults.get();
@@ -57,6 +64,9 @@ public final class JsonOptionStorage<T> implements OptionStorage<T> {
         return storage;
     }
 
+    /**
+     * Defaults for {@link #load(Path, Class, UnaryOperator, Supplier, Consumer)}: snake_case keys and pretty printing.
+     */
     public static <T> JsonOptionStorage<T> load(Path path, Class<T> type, Supplier<T> defaults, Consumer<T> validator) {
         return load(path, type, b -> b
                 .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)

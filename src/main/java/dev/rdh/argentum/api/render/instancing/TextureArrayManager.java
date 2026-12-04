@@ -1,5 +1,6 @@
 package dev.rdh.argentum.api.render.instancing;
 
+import org.jetbrains.annotations.Nullable;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -18,6 +19,10 @@ import org.lwjgl.opengl.GL;
 
 import java.util.Map;
 
+/**
+ * Copies textures into layers of shared 2D array textures, bound on texture unit 2, so draws using different
+ * textures can be batched. Textures with mipmaps aren't supported.
+ */
 public final class TextureArrayManager {
     private static final int MAX_LAYERS = 256;
     private static final int MAX_POOL_BYTES = 8 * 1024 * 1024;
@@ -30,6 +35,7 @@ public final class TextureArrayManager {
     private int maxLayers;
     private int boundArray;
 
+    /** {@return whether the GL context supports texture arrays and framebuffers} Call before anything else. */
     public boolean initialize() {
         var capabilities = GL.getCapabilities();
 
@@ -67,6 +73,7 @@ public final class TextureArrayManager {
         return true;
     }
 
+    /** Binds a 1x1 placeholder array. {@return the previously bound array, for {@link #restore}} */
     public int bindFallback() {
         GlStateManager.activeTexture(GLX.GL_TEXTURE2);
         int previous = this.boundArray;
@@ -75,6 +82,7 @@ public final class TextureArrayManager {
         return previous;
     }
 
+    /** Rebinds an array returned by a bind method. */
     public void restore(int texture) {
         GlStateManager.activeTexture(GLX.GL_TEXTURE2);
         this.bindArray(texture);
@@ -86,7 +94,13 @@ public final class TextureArrayManager {
         this.boundArray = texture;
     }
 
-    public Selection select(Identifier location, int frame) {
+    /**
+     * Finds or copies the texture at {@code location} into a layer. Layers not used during {@code frame} may be
+     * evicted.
+     *
+     * @return the layer, or {@code null} if the texture can't be put in an array or its pool is full this frame
+     */
+    public @Nullable Selection select(Identifier location, int frame) {
         Minecraft mc = Minecraft.getInstance();
         GlStateManager.activeTexture(GLX.GL_TEXTURE0);
         Texture source = mc.getTextureManager().get(location);
@@ -128,6 +142,7 @@ public final class TextureArrayManager {
         return layer != null ? layer.selection : null;
     }
 
+    /** Frees every array and the framebuffer. */
     public void delete() {
         for (Pool pool : this.pools.values()) {
             GL11.glDeleteTextures(pool.texture);
@@ -146,9 +161,10 @@ public final class TextureArrayManager {
         this.maxLayers = 0;
     }
 
-    public record Selection(Pool pool, int layer) {
-    }
+    /** A texture's place in an array. */
+    public record Selection(Pool pool, int layer) {}
 
+    /** One array texture, holding textures of the same size and sampling parameters. */
     public final class Pool {
         private final Object2ObjectLinkedOpenHashMap<Identifier, Layer> layers = new Object2ObjectLinkedOpenHashMap<>();
         private final PoolKey key;
@@ -178,6 +194,7 @@ public final class TextureArrayManager {
             }
         }
 
+        /** Binds this array. {@return the previously bound array, for {@link #restore}} */
         public int bind() {
             GlStateManager.activeTexture(GLX.GL_TEXTURE2);
             int previous = boundArray;

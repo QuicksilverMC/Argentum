@@ -4,13 +4,11 @@ import dev.rdh.argentum.impl.render.entity.instancing.InstanceKind;
 import dev.rdh.argentum.impl.render.entity.instancing.InstanceRenderPass;
 
 /**
- * An instance observer sees the instances of each capture batch as it is flushed, before Argentum draws them.
- * Unlike {@link InstanceDrawTarget}, observing changes nothing about how Argentum draws.
- * All callbacks run on the render thread.
+ * Sees each capture batch's instances as it is flushed, before Argentum draws them. Unlike
+ * {@link InstanceDrawTarget}, it doesn't change how they are drawn. Callbacks run on the render thread.
  *
- * <p>Install through {@link dev.rdh.argentum.impl.ext.MinecraftExtension#argentum$setInstanceObserver}.
- * Each flush with instances calls {@link #begin}, then {@link #observe} once per geometry and pass with instances,
- * then {@link #end}.
+ * <p>Install with {@link dev.rdh.argentum.impl.ext.MinecraftExtension#argentum$setInstanceObserver}. Each nonempty
+ * flush calls {@link #begin}, {@link #observe} once per geometry and pass, then {@link #end}.
  */
 public interface InstanceObserver {
     /** Ints per instance record. */
@@ -41,11 +39,10 @@ public interface InstanceObserver {
      * @param pass the material/effect pass these instances draw in
      * @param kind the source category of the batch, as for {@link InstanceDrawTarget#beginDraw}
      * @param id the batch's source id, as for {@link InstanceDrawTarget#beginDraw}
-     * @param geometry the shared geometry drawn once per instance; stable for its lifetime, so it can key derived
-     *                 data. Its {@link InstancedGeometryBuffer#vertices() vertices} are quads of 12 floats a vertex,
-     *                 position first
-     * @param box whether {@code geometry} is the shared unit cube (0..1 on each axis), which the instance matrix maps
-     *            onto the box; its texture coordinates are rebuilt from {@link #BOX}
+     * @param geometry the geometry drawn once per instance; its identity is stable until {@link #deleted}, and its
+     *                 vertices are quads laid out as in {@link ModelPartGeometry}
+     * @param box whether {@code geometry} is the shared unit cube, which the instance matrix maps onto the box;
+     *            texture coordinates then come from {@link #BOX}
      * @param instances {@code count} records of {@link #STRIDE} ints from index 0; only valid during this call
      * @param count the number of instances
      */

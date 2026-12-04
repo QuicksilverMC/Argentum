@@ -4,43 +4,30 @@ import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Lets an external shader engine draw Argentum's terrain batches with its own program and vertex layout.
- * Argentum still owns chunk compilation, visibility, buffers and draw submission. The target owns the bound
- * shader program, framebuffer and camera matrices; Argentum applies each region's translation to model-view.
- * All callbacks run on the render thread.
+ * Lets an external shader engine draw Argentum's terrain with its own program and vertex layout. Argentum still
+ * compiles chunks, culls and submits draws, and applies each region's translation to model-view; the target owns the
+ * program, framebuffer and camera matrices. Callbacks run on the render thread.
  *
- * <p>Install through {@link dev.rdh.argentum.impl.ext.MinecraftExtension#argentum$setTerrainDrawTarget}.
- * The vertex layout and shadow-list support are selected when the section manager is created. Reload chunk
- * renderers when either changes, including when enabling or disabling the external shader engine.
+ * <p>Install with {@link dev.rdh.argentum.impl.ext.MinecraftExtension#argentum$setTerrainDrawTarget}.
+ * {@link #vertexType()} and {@link #hasShadowPass()} are read when chunk renderers are created, so reload them when
+ * either changes.
  */
 public interface TerrainDrawTarget {
-    /**
-     * Selects the layout used to compile terrain and whether Argentum uses the external rendering path.
-     *
-     * @return the external vertex layout, or {@code null} to use Argentum's normal terrain renderer
-     */
+    /** {@return the vertex layout to compile terrain with, or {@code null} for Argentum's} */
     @Nullable ChunkVertexType vertexType();
 
     /**
-     * Configures the vertex pointers and enables the arrays/attributes required by {@link #vertexType()}.
-     * Called while configuring a region tessellation, after its vertex and index buffers are bound.
-     * The target must leave its shader program and framebuffer bound.
+     * Sets up and enables the vertex attributes of {@link #vertexType()}. Called with a region's vertex and index
+     * buffers bound; the target's program and framebuffer must stay bound.
      */
     void bindVertexAttributes();
 
-    /**
-     * Requests separate terrain visibility lists for a shadow pass. This is sampled when the section manager
-     * is created; changing it requires reloading chunk renderers.
-     *
-     * @return whether to allocate and maintain shadow render lists
-     */
+    /** {@return whether to keep separate visibility lists for a shadow pass} */
     boolean hasShadowPass();
 
     /**
-     * Selects shadow visibility lists and disables camera-facing block-face culling while drawing shadows.
-     * The external engine must expose the correct value for the duration of its shadow pass.
-     *
-     * @return whether terrain is currently being rendered into the shadow map
+     * {@return whether terrain is being drawn into the shadow map} While true, Argentum uses the shadow visibility
+     * lists and doesn't cull faces pointing away from the camera.
      */
     boolean isShadowPass();
 }

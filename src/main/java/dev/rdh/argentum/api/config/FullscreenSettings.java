@@ -11,6 +11,7 @@ public final class FullscreenSettings {
         return Argentum.config().fullscreenMode == FullscreenMode.EXCLUSIVE;
     }
 
+    /** Switches between exclusive and borderless fullscreen, saving the config if it changed. */
     public static void setExclusive(boolean exclusive) {
         if (isExclusive() == exclusive) return;
         Argentum.CONFIG.fullscreenMode = exclusive ? FullscreenMode.EXCLUSIVE : FullscreenMode.BORDERLESS;
