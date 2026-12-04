@@ -3,6 +3,7 @@ package dev.rdh.argentum.impl.render.entity.instancing;
 import java.util.Arrays;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
+import dev.rdh.argentum.api.render.instancing.InstanceObserver;
 import org.embeddedt.embeddium.impl.gl.shader.GlProgram;
 import dev.rdh.argentum.api.render.instancing.TextureArrayManager;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -92,6 +93,19 @@ final class InstanceBatcher {
             this.queued.get(pass).add(batch);
         }
         return batch;
+    }
+
+    void observe(InstanceObserver observer) {
+        observer.begin();
+        try {
+            for (var entry : this.queued.entrySet()) {
+                for (TextureBatch batch : entry.getValue()) {
+                    batch.observe(observer, entry.getKey());
+                }
+            }
+        } finally {
+            observer.end();
+        }
     }
 
     Stats render(CommandList commandList, GlProgram<InstanceShader> program, GlProgram<InstanceShader> glintProgram) {
@@ -440,6 +454,17 @@ final class InstanceBatcher {
                 this.parts.put(geometry, instances);
             }
             return instances;
+        }
+
+        private void observe(InstanceObserver observer, InstanceRenderPass pass) {
+            for (var entry : this.parts.reference2ObjectEntrySet()) {
+                Instances instances = entry.getValue();
+                if (instances.count() != 0) {
+                    InstanceGeometry geometry = entry.getKey();
+                    observer.observe(pass, this.kind, this.id, geometry.buffers(), geometry.usesBoxInstancing(),
+                            instances.raw(), instances.count());
+                }
+            }
         }
 
         private void putStandard(StandardVertexStream vertices, InstanceRenderPass pass, int layer, Matrix4fc glintMatrix) {

@@ -4,6 +4,7 @@ import net.minecraft.client.render.model.ModelPart;
 
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
+import dev.rdh.argentum.api.render.instancing.InstanceObserver;
 import dev.rdh.argentum.api.render.instancing.TextureArrayManager;
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService;
@@ -190,6 +191,16 @@ public final class ModelInstancer {
         if (this.instanceCount == 0) {
             this.batcher.clear();
             return BatchStats.EMPTY;
+        }
+
+        InstanceObserver observer = Minecraft.getInstance().argentum$getInstanceObserver();
+        if (observer != null) {
+            try {
+                this.batcher.observe(observer);
+            } catch (RuntimeException exception) {
+                Minecraft.getInstance().argentum$setInstanceObserver(null);
+                Argentum.LOGGER.error("Instance observer removed after a failure", exception);
+            }
         }
 
         if (this.standardAttributes) {

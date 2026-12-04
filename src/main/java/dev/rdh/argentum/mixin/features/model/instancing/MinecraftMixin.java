@@ -1,6 +1,7 @@
 package dev.rdh.argentum.mixin.features.model.instancing;
 
 import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
+import dev.rdh.argentum.api.render.instancing.InstanceObserver;
 import dev.rdh.argentum.api.render.terrain.TerrainDrawTarget;
 import dev.rdh.argentum.impl.ext.MinecraftExtension;
 
@@ -13,6 +14,8 @@ public abstract class MinecraftMixin implements MinecraftExtension {
     @Unique
     private InstanceDrawTarget argentum$instanceDrawTarget;
     @Unique
+    private InstanceObserver argentum$instanceObserver;
+    @Unique
     private TerrainDrawTarget argentum$terrainDrawTarget;
 
     @Override
@@ -23,6 +26,16 @@ public abstract class MinecraftMixin implements MinecraftExtension {
     @Override
     public void argentum$setInstanceDrawTarget(InstanceDrawTarget target) {
         this.argentum$instanceDrawTarget = target;
+    }
+
+    @Override
+    public InstanceObserver argentum$getInstanceObserver() {
+        return this.argentum$instanceObserver;
+    }
+
+    @Override
+    public void argentum$setInstanceObserver(InstanceObserver observer) {
+        this.argentum$instanceObserver = observer;
     }
 
     @Override

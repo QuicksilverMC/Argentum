@@ -1,5 +1,6 @@
 package dev.rdh.argentum.api.render.instancing;
 
+import net.minecraft.client.Minecraft;
 import org.embeddedt.embeddium.impl.gl.array.GlVertexArray;
 import org.embeddedt.embeddium.impl.gl.attribute.GlVertexFormat;
 import org.embeddedt.embeddium.impl.gl.buffer.GlBufferUsage;
@@ -73,6 +74,10 @@ public final class InstancedGeometryBuffer {
     }
 
     public void delete(CommandList commandList) {
+        InstanceObserver observer = Minecraft.getInstance().argentum$getInstanceObserver();
+        if (observer != null) {
+            observer.deleted(this);
+        }
         if (this.tessellation != null) {
             commandList.deleteTessellation(this.tessellation);
             this.tessellation = null;
