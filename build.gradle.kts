@@ -5,7 +5,9 @@ plugins {
 }
 
 val releaseBuild = providers.gradleProperty("release").isPresent
-version = providers.environmentVariable("GITHUB_SHA")
+@Suppress("UNCHECKED_CAST")
+val gitHead = extra["gitHead"] as Provider<String>
+version = gitHead
     .filter { !releaseBuild }
     .flatMap { sha -> providers.gradleProperty("mod_version").map { "$it+${sha.take(7)}" } }
     .orElse(providers.gradleProperty("mod_version"))
@@ -305,7 +307,7 @@ publishMods {
     github {
         accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
         repository.set("QuicksilverMC/Argentum")
-        commitish.set(providers.environmentVariable("GITHUB_SHA").orElse("main"))
+        commitish.set(gitHead.orElse("main"))
         tagName.set("v${project.version}")
         displayName.set(project.version.toString())
         additionalFile(project(":extras"))

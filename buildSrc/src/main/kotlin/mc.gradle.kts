@@ -10,20 +10,23 @@ java.toolchain {
     languageVersion = JavaLanguageVersion.of(25)
 }
 
-val gitCommit: Provider<String> = if (rootProject.file(".git").exists()) {
-    val commit = providers.exec {
-        workingDirectory = rootProject.projectDir
-        commandLine("git", "rev-parse", "HEAD")
-    }.standardOutput.asText.map { it.trim() }
+fun text(file: File): Provider<String> =
+    providers.fileContents(rootProject.layout.projectDirectory.file(file.path)).asText.map { it.trim() }
 
-    val dirty = providers.exec {
-        workingDirectory = rootProject.projectDir
-        commandLine("git", "status", "--porcelain")
-    }.standardOutput.asText.map { it.trim() }
-    commit.zip(dirty) { c, d -> if (d.isBlank()) c else "$c-dirty" }
-} else {
-    provider { "NO-GIT" }
+val dotGit = rootProject.file(".git")
+val gitDir: Provider<File> = if (dotGit.isFile) text(dotGit).map { dotGit.parentFile.resolve(it.removePrefix("gitdir: ")) } else provider { dotGit }
+val commonDir = gitDir.flatMap { dir -> text(dir.resolve("commondir")).map { dir.resolve(it) }.orElse(dir) }
+
+val gitHead: Provider<String> = gitDir.flatMap { text(it.resolve("HEAD")) }.flatMap { head ->
+    if (!head.startsWith("ref: ")) return@flatMap provider { head }
+    val ref = head.removePrefix("ref: ")
+    commonDir.flatMap { common ->
+        text(common.resolve(ref)).orElse(text(common.resolve("packed-refs")).map { packed ->
+            packed.lineSequence().firstOrNull { it.endsWith(" $ref") }?.substringBefore(' ')
+        })
+    }
 }
+extra["gitHead"] = gitHead
 
 repositories {
     exclusiveContent {
@@ -115,7 +118,7 @@ dependencies {
 }
 
 tasks.remapJar {
-    manifest.attributes("Git-Commit" to gitCommit)
+    manifest.attributes("Git-Commit" to gitHead.orElse("NO-GIT"))
 }
 
 tasks.processResources {
