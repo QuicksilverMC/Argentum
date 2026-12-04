@@ -3,6 +3,7 @@ package dev.rdh.cera.mixin.shaders;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.rdh.argentum.impl.ext.WorldRendererExtension;
 import dev.rdh.cera.modules.shaders.ShaderRender;
 import dev.rdh.cera.modules.shaders.ShaderSkyBox;
 import com.ventooth.swansong.shader.MCRenderStage;
@@ -88,6 +89,15 @@ public abstract class WorldRendererMixin {
     @Inject(method = "renderSky(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V", ordinal = 1), require = 1)
     private void cera$stars(CallbackInfo ci) {
         cera$renderStage(MCRenderStage.STARS);
+    }
+
+    @WrapOperation(method = "renderSky(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;callList(I)V", ordinal = 3))
+    private void cera$plainLowerSky(int list, Operation<Void> original) {
+        if (!ShaderRender.isManaged()) {
+            original.call(list);
+            return;
+        }
+        ((WorldRendererExtension) this).argentum$drawDarkSky();
     }
 
     @Inject(method = "renderEntities", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;swap(Ljava/lang/String;)V", args = "ldc=global"), require = 1)

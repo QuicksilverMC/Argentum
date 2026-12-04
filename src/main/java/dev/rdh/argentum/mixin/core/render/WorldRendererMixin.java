@@ -210,15 +210,20 @@ public abstract class WorldRendererMixin implements WorldRendererExtension {
             GL11.glFogfv(GL11.GL_FOG_COLOR, stack.floats(0.0F, 0.0F, 0.0F, 0.0F));
             GL11.glEnable(GL11.GL_BLEND);
             GL14.glBlendFuncSeparate(GL14.GL_CONSTANT_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
-            this.darkSkyBuffer.bind();
-            GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
-            GL11.glVertexPointer(3, GL11.GL_FLOAT, 12, 0L);
-            this.darkSkyBuffer.draw(GL11.GL_QUADS);
-            this.darkSkyBuffer.unbind();
-            GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
+            this.argentum$drawDarkSky();
         } finally {
             GL11.glPopAttrib();
         }
+    }
+
+    @Override
+    public void argentum$drawDarkSky() {
+        this.darkSkyBuffer.bind();
+        GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
+        GL11.glVertexPointer(3, GL11.GL_FLOAT, 12, 0L);
+        this.darkSkyBuffer.draw(GL11.GL_QUADS);
+        this.darkSkyBuffer.unbind();
+        GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
     }
 
     /**

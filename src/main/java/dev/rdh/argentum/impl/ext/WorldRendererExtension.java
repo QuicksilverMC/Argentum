@@ -13,4 +13,8 @@ public interface WorldRendererExtension {
     default void argentum$setupShadowTerrain(Culler camera, Viewport shadowViewport, float tick) {
         throw new UnsupportedOperationException();
     }
+
+    default void argentum$drawDarkSky() {
+        throw new UnsupportedOperationException();
+    }
 }
