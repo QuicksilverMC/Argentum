@@ -19,6 +19,7 @@ import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderInterface;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderComponent;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderOptions;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderTextureSlot;
+import org.embeddedt.embeddium.impl.render.chunk.terrain.TerrainRenderPass;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
 import org.embeddedt.embeddium.impl.render.viewport.Viewport;
 import org.embeddedt.embeddium.impl.util.position.SectionPos;
@@ -189,7 +190,8 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
             this.cache = cache;
             renderPassConfiguration.getAllKnownRenderPasses().forEach(pass -> {
                 for (ChunkFogMode fogMode : ChunkFogMode.values()) {
-                    this.compileProgram(new ChunkShaderOptions(List.of(fogMode), pass, renderPassConfiguration.terrainSampling()));
+                    this.compileProgram(new ChunkShaderOptions(List.of(fogMode), pass,
+                            RenderPassConfigurationBuilder.samplingFor(pass, renderPassConfiguration.terrainSampling())));
                 }
             });
         }
@@ -201,6 +203,17 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
                 @Override
                 protected void destroyInternal() {}
             };
+        }
+
+        @Override
+        protected void begin(TerrainRenderPass pass) {
+            pass.startDrawing();
+            this.activeProgram = this.compileProgram(new ChunkShaderOptions(this.getShaderComponents(), pass,
+                    RenderPassConfigurationBuilder.samplingFor(pass, this.getRenderPassConfiguration().terrainSampling())));
+            if (this.activeProgram != null) {
+                this.activeProgram.bind();
+                this.activeProgram.getInterface().setupState(pass);
+            }
         }
 
         @Override

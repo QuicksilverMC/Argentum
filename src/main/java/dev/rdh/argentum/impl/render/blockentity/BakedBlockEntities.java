@@ -48,12 +48,13 @@ public final class BakedBlockEntities {
     static final String BANNER = "entity/banner_base";
     static final String PLAYER_HEADS = "argentum:entity/player_heads";
     static final String FONT_PAGES = "argentum:entity/font_pages";
-    static final String MAPS = "argentum:entity/maps";
     static final String WHITE = "argentum:entity/white";
     private static final int SKIN_WIDTH = 64;
     private static final int HEAD_HEIGHT = 16;
     private static final int FONT_PAGE_SIZE = 256;
     private static final int MAP_SIZE = 128;
+    public static final int MAP_PAGE_SIZE = 1024;
+    public static final int MAX_MAP_PAGES = 16;
     private static final List<String> TEXTURES = List.of(
             CHEST, TRAPPED_CHEST, CHRISTMAS_CHEST, ENDER_CHEST, DOUBLE_CHEST, TRAPPED_DOUBLE_CHEST, CHRISTMAS_DOUBLE_CHEST,
             SKELETON_SKULL, WITHER_SKULL, ZOMBIE_SKULL, CREEPER_SKULL, SIGN, BANNER
@@ -162,7 +163,6 @@ public final class BakedBlockEntities {
     public static List<TextureAtlasSprite> slotSheets(int mipLevels) {
         return List.of(EntityTextureSprite.blank(PLAYER_HEADS, 512, 256, mipLevels),
                 EntityTextureSprite.blank(FONT_PAGES, 1024, 512, mipLevels),
-                EntityTextureSprite.blank(MAPS, 1024, 1024, mipLevels),
                 EntityTextureSprite.filled(WHITE, 16, 16, mipLevels, 0xFFFFFFFF));
     }
 
@@ -174,8 +174,9 @@ public final class BakedBlockEntities {
         return SlotSheet.of(atlas, FONT_PAGES, mipLevels, FONT_PAGE_SIZE, FONT_PAGE_SIZE, FONT_PAGE_SIZE, BakedBlockEntities::fontPagePixels);
     }
 
-    public static SlotSheet maps(TextureAtlas atlas, int mipLevels) {
-        return SlotSheet.of(atlas, MAPS, mipLevels, MAP_SIZE, MAP_SIZE, MAP_SIZE, BakedItemFrames::mapPixels);
+    public static SlotSheet maps() {
+        return SlotSheet.paged(MAP_PAGE_SIZE, MAP_PAGE_SIZE, MAX_MAP_PAGES, MAP_SIZE, MAP_SIZE, MAP_SIZE,
+                BakedItemFrames::mapPixels);
     }
 
     public static void clearSlotSheets() {

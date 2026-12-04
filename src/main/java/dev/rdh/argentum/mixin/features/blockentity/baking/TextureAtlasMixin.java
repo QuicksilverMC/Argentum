@@ -90,7 +90,8 @@ public abstract class TextureAtlasMixin implements TextureAtlasExtension {
             this.argentum$entityTextureRegions = BakedBlockEntities.findRegions((TextureAtlas)(Object)this);
             this.argentum$playerHeads = BakedBlockEntities.playerHeads((TextureAtlas)(Object)this, this.maxMipLevel);
             this.argentum$fontPages = BakedBlockEntities.fontPages((TextureAtlas)(Object)this, this.maxMipLevel);
-            this.argentum$maps = BakedBlockEntities.maps((TextureAtlas)(Object)this, this.maxMipLevel);
+            if (this.argentum$maps != null) this.argentum$maps.clear();
+            this.argentum$maps = BakedBlockEntities.enabled() ? BakedBlockEntities.maps() : null;
         }
     }
 }
