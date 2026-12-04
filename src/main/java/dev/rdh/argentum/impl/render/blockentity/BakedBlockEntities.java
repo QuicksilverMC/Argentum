@@ -174,8 +174,8 @@ public final class BakedBlockEntities {
         return SlotSheet.of(atlas, FONT_PAGES, mipLevels, FONT_PAGE_SIZE, FONT_PAGE_SIZE, FONT_PAGE_SIZE, BakedBlockEntities::fontPagePixels);
     }
 
-    public static SlotSheet maps(int mipLevels) {
-        return SlotSheet.paged(MAP_PAGE_SIZE, MAP_PAGE_SIZE, MAX_MAP_PAGES, mipLevels, MAP_SIZE, MAP_SIZE, MAP_SIZE,
+    public static SlotSheet maps() {
+        return SlotSheet.paged(MAP_PAGE_SIZE, MAP_PAGE_SIZE, MAX_MAP_PAGES, MAP_SIZE, MAP_SIZE, MAP_SIZE,
                 BakedItemFrames::mapPixels);
     }
 

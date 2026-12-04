@@ -1,7 +1,5 @@
 package dev.rdh.argentum.impl.render.blockentity;
 
-import org.lwjgl.opengl.GL11;
-
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.client.render.texture.TextureUtil;
@@ -68,10 +66,10 @@ public final class SlotSheet {
                 mipLevels, slotWidth, slotHeight, textureHeight, source);
     }
 
-    static SlotSheet paged(int pageWidth, int pageHeight, int maxPages, int mipLevels, int slotWidth, int slotHeight, int textureHeight,
+    static SlotSheet paged(int pageWidth, int pageHeight, int maxPages, int slotWidth, int slotHeight, int textureHeight,
             PixelSource source) {
         return new SlotSheet(new int[maxPages], true, 0, 0, pageWidth, pageHeight, pageWidth, pageHeight,
-                mipLevels, slotWidth, slotHeight, textureHeight, source);
+                0, slotWidth, slotHeight, textureHeight, source);
     }
 
     public int pageTexture(int page) {
@@ -133,11 +131,10 @@ public final class SlotSheet {
     private void write(int page, int slotX, int slotY, int[] pixels) {
         int[][] levels = new int[this.mipLevels + 1][];
         levels[0] = pixels;
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int previous = GlStateManager.TEXTURES[GlStateManager.texture].texture;
         GlStateManager.bindTexture(this.pages[page]);
         TextureUtil.upload(TextureUtil.generateMipmaps(this.mipLevels, this.slotWidth, levels), this.slotWidth, this.slotHeight,
                 slotX, slotY, false, false);
-        if (this.ownsPages) GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GlStateManager.bindTexture(previous);
     }
 
@@ -158,7 +155,7 @@ public final class SlotSheet {
     private int addPage() {
         if (!this.ownsPages || this.pageCount == this.pages.length) return -1;
         int texture = TextureUtil.genTextures();
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int previous = GlStateManager.TEXTURES[GlStateManager.texture].texture;
         TextureUtil.prepare(texture, this.mipLevels, this.width, this.height);
         GlStateManager.bindTexture(previous);
         this.pages[this.pageCount] = texture;
