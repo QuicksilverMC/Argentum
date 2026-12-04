@@ -37,7 +37,7 @@ jobs:
           run: ./gradlew assemble --stacktrace --no-daemon
 
       -   name: publish Argentum
-          if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+          if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
           env:
             TAUMC_MAVEN_PASSWORD: ${{ secrets.TAUMC_MAVEN_PASSWORD }}
           run: ./gradlew publish --stacktrace --no-daemon
