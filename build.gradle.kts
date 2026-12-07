@@ -13,8 +13,12 @@ version = gitHead
     .orElse(providers.gradleProperty("mod_version"))
     .get()
 
-java.toolchain {
-    languageVersion = JavaLanguageVersion.of(25)
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+
+    withSourcesJar()
 }
 
 val testmod = sourceSets.create("testmod")
