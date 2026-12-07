@@ -13,13 +13,13 @@ import java.util.Set;
 import java.util.function.Function;
 
 public final class ChunkProgramCache {
-    private record Key(List<ChunkShaderComponent.Factory<?>> components, Set<String> defines, ChunkVertexType vertexType) {
+    private record Key(String path, List<ChunkShaderComponent.Factory<?>> components, Set<String> defines, ChunkVertexType vertexType) {
     }
 
     private final Map<Key, GlProgram<ChunkShaderInterface>> programs = new Object2ObjectOpenHashMap<>();
 
-    GlProgram<ChunkShaderInterface> get(ChunkShaderOptions options, Function<ChunkShaderOptions, GlProgram<ChunkShaderInterface>> compiler) {
-        Key key = new Key(options.components(), Set.copyOf(options.constants().getDefineStrings()), options.pass().vertexType());
+    GlProgram<ChunkShaderInterface> get(String path, ChunkShaderOptions options, Function<ChunkShaderOptions, GlProgram<ChunkShaderInterface>> compiler) {
+        Key key = new Key(path, options.components(), Set.copyOf(options.constants().getDefineStrings()), options.pass().vertexType());
         return this.programs.computeIfAbsent(key, k -> compiler.apply(options));
     }
 
