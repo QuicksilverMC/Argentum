@@ -23,6 +23,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.pipeline.RenderTarget;
 import net.minecraft.client.render.platform.GLX;
 import net.minecraft.client.render.world.WorldRenderer;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 
 import java.io.File;
@@ -55,6 +56,9 @@ public abstract class MinecraftMixin implements MinecraftExtension {
     @Shadow
     private RenderTarget renderTarget;
 
+    @Shadow
+    public ClientWorld world;
+
     @Unique
     private boolean argentum$renderingDirect;
 
@@ -79,7 +83,7 @@ public abstract class MinecraftMixin implements MinecraftExtension {
         this.argentum$framebufferFrameTasks.add(task);
     }
 
-    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;bindWrite(Z)V"))
+    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V"))
     private void argentum$chooseFramebuffer(CallbackInfo ci) {
         this.argentum$renderingDirect = Argentum.CONFIG.directRendering && GLX.useFbo()
                 && this.screen == null
@@ -88,6 +92,11 @@ public abstract class MinecraftMixin implements MinecraftExtension {
                 && !this.argentum$framebufferRequested
                 && this.argentum$framebufferFrameTasks.isEmpty();
         this.argentum$framebufferRequested = false;
+    }
+
+    @WrapWithCondition(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V"))
+    private boolean argentum$needsBackbufferClear(int mask) {
+        return this.world == null || GLX.useFbo() && !this.argentum$renderingDirect;
     }
 
     @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILnet/minecraft/client/render/pipeline/RenderTarget;)Lnet/minecraft/text/Text;"))
