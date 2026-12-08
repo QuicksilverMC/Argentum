@@ -23,6 +23,7 @@ import net.minecraft.resource.Identifier;
 import org.embeddedt.embeddium.impl.gl.device.CommandList;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayDeque;
 
@@ -281,7 +282,7 @@ public final class EntityInstancing {
 
     public void applyDeferredTexture() {
         int texture = this.deferredTexture;
-        if (texture < 0) {
+        if (texture < 0 || GL11.glGetInteger(GL11.GL_LIST_INDEX) != 0) {
             return;
         }
         this.deferredTexture = -1;
