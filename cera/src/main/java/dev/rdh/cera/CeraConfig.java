@@ -30,6 +30,7 @@ public class CeraConfig {
     public float renderQuality = 1F;
     public float shadowQuality = 1F;
     public float handDepth = 1F;
+    public OldLighting oldLighting = OldLighting.DEFAULT;
     public boolean depthOfField = false;
     public boolean shaderErrorReports = true;
 
@@ -37,9 +38,22 @@ public class CeraConfig {
         if (this.betterGrass == null) this.betterGrass = BetterGrass.Mode.OFF;
         if (this.connectedTextures == null) this.connectedTextures = ConnectedTextures.Mode.OFF;
         if (this.dynamicLights == null) this.dynamicLights = DynamicLights.Mode.OFF;
+        if (this.oldLighting == null) this.oldLighting = OldLighting.DEFAULT;
         if (this.shaderPack == null) this.shaderPack = ShaderPackManager.DISABLED_SHADER_PACK_NAME;
         if (this.hdFonts && Argentum.CONFIG != null) {
             Argentum.CONFIG.fontBatching = true;
+        }
+    }
+
+    public enum OldLighting {
+        DEFAULT, ON, OFF;
+
+        public float blockLightLevel(float vanilla, float pack) {
+            return switch (this) {
+                case DEFAULT -> pack;
+                case ON -> vanilla;
+                case OFF -> 1F;
+            };
         }
     }
 }

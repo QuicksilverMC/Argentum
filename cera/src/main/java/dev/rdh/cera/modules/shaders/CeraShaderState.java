@@ -2,6 +2,7 @@ package dev.rdh.cera.modules.shaders;
 
 import com.ventooth.swansong.shader.ShaderState;
 import com.ventooth.swansong.shader.WorldSample;
+import dev.rdh.cera.Cera;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,11 @@ import net.minecraft.world.biome.Biome;
 import java.util.Map;
 
 public final class CeraShaderState extends ShaderState {
+    @Override
+    public float blockLightLevel(float vanilla) {
+        return Cera.CONFIG.oldLighting.blockLightLevel(vanilla, super.blockLightLevel(vanilla));
+    }
+
     @Override
     public double cameraX() {
         var e = Minecraft.getInstance().getCamera();

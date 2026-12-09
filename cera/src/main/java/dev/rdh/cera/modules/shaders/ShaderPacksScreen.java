@@ -3,6 +3,7 @@ package dev.rdh.cera.modules.shaders;
 import com.ventooth.swansong.EnvInfo;
 import com.ventooth.swansong.resources.ShaderPackManager;
 import dev.rdh.cera.Cera;
+import dev.rdh.cera.CeraConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -20,6 +21,7 @@ public final class ShaderPacksScreen extends Screen {
     private static final int BUTTON_ID_FOLDER = 201;
     private static final int BUTTON_ID_DONE = 202;
     private static final int BUTTON_ID_OPTIONS = 203;
+    private static final int BUTTON_ID_OLD_LIGHTING = 204;
     private static final float[] QUALITIES = {0.5F, 0.7F, 1F, 1.5F, 2F};
     private static final float[] HAND_DEPTHS = {0.5F, 1F, 2F};
 
@@ -49,6 +51,7 @@ public final class ShaderPacksScreen extends Screen {
                 }));
         buttons.add(new OptionButton(2, btnX, 70, btnWidth, "hand_depth", HAND_DEPTHS,
                 () -> config.handDepth, value -> config.handDepth = (float) value));
+        buttons.add(new ButtonWidget(BUTTON_ID_OLD_LIGHTING, btnX, 90, btnWidth, 20, oldLightingMessage()));
 
         var folderWidth = Math.min(150, listWidth / 2 - 10);
         buttons.add(new ButtonWidget(BUTTON_ID_FOLDER,
@@ -85,6 +88,13 @@ public final class ShaderPacksScreen extends Screen {
         switch (button.id) {
             case BUTTON_ID_FOLDER -> openShaderPacksDir();
             case BUTTON_ID_DONE -> minecraft.openScreen(parent);
+            case BUTTON_ID_OLD_LIGHTING -> {
+                var modes = CeraConfig.OldLighting.values();
+                Cera.CONFIG.oldLighting = modes[(Cera.CONFIG.oldLighting.ordinal() + 1) % modes.length];
+                Cera.CONFIG_STORAGE.save();
+                button.message = oldLightingMessage();
+                Minecraft.getInstance().cera$getShaderEngine().scheduleShaderPackReload();
+            }
             case BUTTON_ID_OPTIONS -> {
                 var configScreen = Minecraft.getInstance().cera$getShaderEngine().configScreen();
                 if (configScreen != null) {
@@ -139,6 +149,11 @@ public final class ShaderPacksScreen extends Screen {
         } catch (IOException e) {
             Cera.LOGGER.error("Failed to open shaderpacks directory", e);
         }
+    }
+
+    private static String oldLightingMessage() {
+        return I18n.translate("cera.options.old_lighting.name") + ": "
+                + I18n.translate("cera.options.old_lighting." + Cera.CONFIG.oldLighting.name().toLowerCase(Locale.ROOT));
     }
 
     private static final class OptionButton extends ButtonWidget {
