@@ -5,9 +5,11 @@ import net.minecraft.client.render.model.ModelPart;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
 import dev.rdh.argentum.api.render.instancing.InstanceObserver;
+import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.api.render.instancing.TextureArrayManager;
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -130,6 +132,33 @@ public final class ModelInstancer {
         return this.arrowGeometry;
     }
 
+    private final Reference2ReferenceOpenHashMap<ModelPartGeometry, PartGeometry> customGeometries = new Reference2ReferenceOpenHashMap<>();
+    private final ObjectArrayList<PartGeometry> releasedGeometries = new ObjectArrayList<>();
+
+    public InstanceGeometry geometry(ModelPartGeometry geometry) {
+        PartGeometry cached = this.customGeometries.get(geometry);
+        if (cached == null) {
+            cached = new PartGeometry(geometry);
+            this.customGeometries.put(geometry, cached);
+        }
+        return cached;
+    }
+
+    public void release(ModelPartGeometry geometry) {
+        PartGeometry released = this.customGeometries.remove(geometry);
+        if (released != null) {
+            this.releasedGeometries.add(released);
+        }
+    }
+
+    private void deleteReleased(CommandList commandList) {
+        for (PartGeometry geometry : this.releasedGeometries) {
+            this.batcher.forget(geometry);
+            geometry.delete(commandList);
+        }
+        this.releasedGeometries.clear();
+    }
+
     private final BoxGeometry[] boxGeometries = new BoxGeometry[2];
     private final Reference2ReferenceOpenHashMap<ModelPart, BoxTemplate[]> boxTemplates = new Reference2ReferenceOpenHashMap<>();
     private static final BoxTemplate[] NOT_BOXES = new BoxTemplate[0];
@@ -183,6 +212,14 @@ public final class ModelInstancer {
     }
 
     public BatchStats flush(CommandList commandList) {
+        try {
+            return this.flushBatch(commandList);
+        } finally {
+            this.deleteReleased(commandList);
+        }
+    }
+
+    private BatchStats flushBatch(CommandList commandList) {
         if (!this.batchActive) {
             return BatchStats.EMPTY;
         }
@@ -297,6 +334,9 @@ public final class ModelInstancer {
             }
         }
         this.boxTemplates.clear();
+        this.customGeometries.values().forEach(this.releasedGeometries::add);
+        this.customGeometries.clear();
+        this.deleteReleased(commandList);
         if (this.arrowGeometry != null) {
             this.arrowGeometry.delete(commandList);
             this.arrowGeometry = null;

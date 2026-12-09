@@ -1,14 +1,18 @@
 package dev.rdh.argentum.api.render.instancing;
 
+import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
 import dev.rdh.argentum.mixin.features.model.instancing.BoxAccessor;
 import dev.rdh.argentum.mixin.features.model.instancing.PolygonAccessor;
 import net.minecraft.client.render.model.Box;
 import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.model.Polygon;
 import net.minecraft.client.render.model.Vertex;
+import net.minecraft.resource.Identifier;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.BufferUtils;
 
 import java.nio.FloatBuffer;
+import java.util.function.Function;
 
 /**
  * A model part baked into quads, 12 floats per vertex: position, texture uv, normal, then RGBA color (all white).
@@ -17,6 +21,19 @@ import java.nio.FloatBuffer;
  * @param vertexCount the number of vertices
  */
 public record ModelPartGeometry(FloatBuffer vertices, int vertexCount) {
+    public static final ModelPartGeometry PENDING = new ModelPartGeometry(BufferUtils.createFloatBuffer(0), 0);
+
+    public static void setSource(ModelPart part, @Nullable Function<Identifier, ModelPartGeometry> source) {
+        part.argentum$setGeometrySource(source);
+    }
+
+    public static void release(ModelPartGeometry geometry) {
+        ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
+        if (renderer != null) {
+            renderer.getModelInstancer().release(geometry);
+        }
+    }
+
     /** {@return {@code part}'s boxes, with positions multiplied by {@code scale}} */
     public static ModelPartGeometry create(ModelPart part, float scale) {
         int vertexCount = 0;

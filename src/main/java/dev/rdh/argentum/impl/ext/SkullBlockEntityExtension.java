@@ -9,4 +9,11 @@ public interface SkullBlockEntityExtension {
 
     default void argentum$setBakedHead(SlotSheet.Entry region) {
     }
+
+    default boolean argentum$isWaitingForGeometry() {
+        return false;
+    }
+
+    default void argentum$setWaitingForGeometry(boolean waiting) {
+    }
 }

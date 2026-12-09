@@ -13,15 +13,17 @@ import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.SkullBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.TextRenderer;
-import net.minecraft.client.resource.skin.DefaultSkinUtils;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.block.entity.SkullRenderer;
 import net.minecraft.client.render.texture.HttpTexture;
 import net.minecraft.client.render.texture.SimpleTexture;
 import net.minecraft.client.render.texture.Texture;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
 import net.minecraft.client.render.texture.TextureUtil;
-import net.minecraft.resource.Identifier;
+import net.minecraft.client.resource.skin.DefaultSkinUtils;
 import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.resource.Identifier;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -133,10 +135,16 @@ public final class BakedBlockEntities {
 
     private static void prepareHead(TextureAtlas atlas, SkullBlockEntity skull) {
         SlotSheet heads = atlas.argentum$getPlayerHeads();
-        SlotSheet.Entry entry = heads == null ? null : heads.upload(skin(skull.getProfile()));
+        Identifier skin = skin(skull.getProfile());
+        SlotSheet.Entry entry = heads == null ? null : heads.upload(skin);
         SkullBlockEntityExtension state = (SkullBlockEntityExtension)skull;
         if (entry != null && state.argentum$getBakedHead() != entry) {
             state.argentum$setBakedHead(entry);
+            rebuild(skull.getWorld(), skull.getPos());
+        } else if (state.argentum$isWaitingForGeometry()
+                && (Object)BlockEntityRenderDispatcher.INSTANCE.getRenderer(skull) instanceof SkullRenderer renderer
+                && BlockEntityBaker.customGeometry(renderer.humanoidModel, skin) != null) {
+            state.argentum$setWaitingForGeometry(false);
             rebuild(skull.getWorld(), skull.getPos());
         }
     }

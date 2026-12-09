@@ -1,6 +1,8 @@
 package dev.rdh.argentum.impl.render.blockentity;
 
+import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.impl.ext.SignBlockEntityExtension;
+import dev.rdh.argentum.impl.ext.SkullBlockEntityExtension;
 import dev.rdh.argentum.impl.render.terrain.RenderPassConfigurationBuilder;
 import dev.rdh.argentum.impl.render.terrain.compile.PrimitiveBuiltRenderSectionData;
 import dev.rdh.argentum.impl.world.cloned.ChunkRenderContext;
@@ -45,6 +47,7 @@ import net.minecraft.client.render.model.block.entity.SignModel;
 import net.minecraft.client.render.model.block.entity.SkullModel;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.resource.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
@@ -55,8 +58,10 @@ import net.minecraft.client.render.block.entity.EnderChestRenderer;
 import net.minecraft.client.render.block.entity.SignRenderer;
 import net.minecraft.client.render.block.entity.SkullRenderer;
 
+import java.nio.FloatBuffer;
 import java.util.Calendar;
 import java.util.List;
+import java.util.function.Function;
 
 import static dev.rdh.argentum.impl.render.blockentity.BakedBlockEntities.*;
 
@@ -68,6 +73,7 @@ public final class BlockEntityBaker {
     private static final Vector3fc LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
     private static final boolean CHRISTMAS = isChristmas();
     private static final Direction[] DIRECTIONS = Direction.values();
+    private static final ModelPartGeometry[] NO_GEOMETRY = new ModelPartGeometry[0];
     private static final float[][] MAP_CORNERS = {{0.0F, 128.0F, 0.0F, 1.0F}, {128.0F, 128.0F, 1.0F, 1.0F},
             {128.0F, 0.0F, 1.0F, 0.0F}, {0.0F, 0.0F, 0.0F, 0.0F}};
 
@@ -116,7 +122,7 @@ public final class BlockEntityBaker {
         return switch (blockEntity) {
             case ChestBlockEntity chest when renderer.getClass() == ChestRenderer.class -> this.chest(chest, state, pos, world);
             case EnderChestBlockEntity chest when renderer.getClass() == EnderChestRenderer.class -> this.enderChest(chest, state);
-            case SkullBlockEntity skull when renderer.getClass() == SkullRenderer.class -> this.skull(skull, state);
+            case SkullBlockEntity skull when renderer.getClass() == SkullRenderer.class -> this.skull(skull, (SkullRenderer)renderer, state);
             case SignBlockEntity sign when renderer.getClass() == SignRenderer.class -> this.sign(sign, state);
             case BannerBlockEntity _ when renderer.getClass() == BannerRenderer.class -> this.banner(state);
             default -> false;
@@ -262,7 +268,7 @@ public final class BlockEntityBaker {
         this.part(model.base);
     }
 
-    private boolean skull(SkullBlockEntity skull, BlockState state) {
+    private boolean skull(SkullBlockEntity skull, SkullRenderer renderer, BlockState state) {
         int type = skull.getType();
         String texture = switch (type) {
             case 1 -> WITHER_SKULL;
@@ -270,9 +276,16 @@ public final class BlockEntityBaker {
             case 4 -> CREEPER_SKULL;
             default -> SKELETON_SKULL;
         };
+        boolean humanoid = type == 2 || type == 3;
+        Identifier skin = type == 3 ? skin(skull.getProfile()) : new Identifier("textures/" + texture + ".png");
+        ModelPartGeometry[] geometry = customGeometry(humanoid ? renderer.humanoidModel : renderer.model, skin);
+        if (geometry == null) {
+            ((SkullBlockEntityExtension)skull).argentum$setWaitingForGeometry(true);
+            return false;
+        }
         if (type == 3) {
             SlotSheet heads = this.atlas.argentum$getPlayerHeads();
-            SlotSheet.Entry entry = heads == null ? null : heads.entry(skin(skull.getProfile()));
+            SlotSheet.Entry entry = heads == null ? null : heads.entry(skin);
             if (entry == null || !(this.buffers.getSectionContextBundle() instanceof PrimitiveBuiltRenderSectionData data)) return false;
             data.slots.add(entry);
             this.region = entry.region();
@@ -300,10 +313,32 @@ public final class BlockEntityBaker {
         this.transform.scale(-1.0F, -1.0F, 1.0F);
         this.doubleSided = true;
         float yaw = rotation / (180.0F / (float)Math.PI);
-        for (ModelPart part : (type == 2 || type == 3 ? this.humanoidSkullModel : this.skullModel).parts) {
-            this.part(part, yaw);
+        List<ModelPart> parts = (humanoid ? this.humanoidSkullModel : this.skullModel).parts;
+        for (int i = 0; i < parts.size(); i++) {
+            ModelPart part = parts.get(i);
+            if (i >= geometry.length || geometry[i] == null) {
+                this.part(part, yaw);
+            } else {
+                this.transformPart(part, yaw);
+                this.geometry(geometry[i]);
+            }
         }
         return true;
+    }
+
+    static ModelPartGeometry[] customGeometry(SkullModel model, Identifier texture) {
+        List<ModelPart> parts = model.parts;
+        ModelPartGeometry[] geometry = null;
+        for (int i = 0; i < parts.size(); i++) {
+            Function<Identifier, ModelPartGeometry> source = parts.get(i).argentum$getGeometrySource();
+            ModelPartGeometry result = source == null ? null : source.apply(texture);
+            if (result == ModelPartGeometry.PENDING) return null;
+            if (result != null) {
+                if (geometry == null) geometry = new ModelPartGeometry[parts.size()];
+                geometry[i] = result;
+            }
+        }
+        return geometry == null ? NO_GEOMETRY : geometry;
     }
 
     private boolean sign(SignBlockEntity sign, BlockState state) {
@@ -385,16 +420,45 @@ public final class BlockEntityBaker {
     }
 
     private void part(ModelPart part, float rotationY) {
+        this.transformPart(part, rotationY);
+        for (Box box : part.boxes) {
+            for (Polygon polygon : ((BoxAccessor)box).celeritas$getFaces()) {
+                this.polygon(polygon);
+            }
+        }
+    }
+
+    private void transformPart(ModelPart part, float rotationY) {
         this.partTransform.set(this.transform)
                 .translate(part.translateX, part.translateY, part.translateZ)
                 .translate(part.x * MODEL_SCALE, part.y * MODEL_SCALE, part.z * MODEL_SCALE)
                 .rotateZ(part.rotationZ)
                 .rotateY(rotationY)
                 .rotateX(part.rotationX);
-        for (Box box : part.boxes) {
-            for (Polygon polygon : ((BoxAccessor)box).celeritas$getFaces()) {
-                this.polygon(polygon);
+    }
+
+    private void geometry(ModelPartGeometry geometry) {
+        FloatBuffer vertices = geometry.vertices();
+        int start = vertices.position();
+        for (int first = 0; first < geometry.vertexCount(); first += 4) {
+            int normal = start + first * 12 + 5;
+            this.partTransform.transformDirection(vertices.get(normal), vertices.get(normal + 1), vertices.get(normal + 2), this.normal);
+            int gray = Math.round(shade(this.normal.normalize()) * 255.0F);
+            int color = 0xFF000000 | gray << 16 | gray << 8 | gray;
+            for (int i = 0; i < 4; i++) {
+                int index = start + (first + i) * 12;
+                this.partTransform.transformPosition(vertices.get(index) * MODEL_SCALE, vertices.get(index + 1) * MODEL_SCALE,
+                        vertices.get(index + 2) * MODEL_SCALE, this.position);
+                ChunkVertexEncoder.Vertex vertex = this.quad[i];
+                vertex.x = this.localX + this.position.x;
+                vertex.y = this.localY + this.position.y;
+                vertex.z = this.localZ + this.position.z;
+                vertex.color = color;
+                vertex.u = this.region.u() + vertices.get(index + 3) * this.region.width();
+                vertex.v = this.region.v() + vertices.get(index + 4) * this.region.height();
+                vertex.light = this.light;
             }
+            this.pushQuad(this.material);
         }
     }
 
@@ -422,9 +486,11 @@ public final class BlockEntityBaker {
             vertex.v = this.region.v() + source.v * this.region.height();
             vertex.light = this.light;
         }
-        Material material = opaque(this.region, vertices) ? this.solidMaterial : this.material;
-        this.push(this.quad, material);
+        this.pushQuad(opaque(this.region, vertices) ? this.solidMaterial : this.material);
+    }
 
+    private void pushQuad(Material material) {
+        this.push(this.quad, material);
         if (this.doubleSided) {
             for (int i = 0; i < 4; i++) {
                 copy(this.quad[3 - i], this.backQuad[i]);

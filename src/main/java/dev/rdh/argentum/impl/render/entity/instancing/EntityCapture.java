@@ -15,12 +15,15 @@ import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.resource.Identifier;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
+import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.mixin.features.model.instancing.ModelPartAccessor;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
+
+import java.util.function.Function;
 
 public final class EntityCapture implements AutoCloseable {
     private static final Identifier ENCHANTMENT_GLINT_TEXTURE =
@@ -474,8 +477,13 @@ public final class EntityCapture implements AutoCloseable {
             this.matrices.scale(partScale);
         }
 
-        if (part.argentum$areBoxesVisible() && !part.boxes.isEmpty() && !this.submitBoxes(part, scale)) {
-            this.submit(this.modelFor(part).getGeometry(part, scale), this.matrices);
+        if (part.argentum$areBoxesVisible()) {
+            ModelPartGeometry geometry = customGeometry(part, this.boundTexture);
+            if (geometry != null) {
+                this.submit(this.owner.backend().geometry(geometry), this.matrices.scale(scale, this.boxMatrix));
+            } else if (!part.boxes.isEmpty() && !this.submitBoxes(part, scale)) {
+                this.submit(this.modelFor(part).getGeometry(part, scale), this.matrices);
+            }
         }
         if (part.children != null) {
             for (int i = 0; i < part.children.size(); i++) {
@@ -484,6 +492,15 @@ public final class EntityCapture implements AutoCloseable {
         }
         this.popMatrix();
         this.boundTexture = previousTexture;
+    }
+
+    private static ModelPartGeometry customGeometry(ModelPart part, Identifier texture) {
+        Function<Identifier, ModelPartGeometry> source = part.argentum$getGeometrySource();
+        if (source == null) {
+            return null;
+        }
+        ModelPartGeometry geometry = source.apply(texture);
+        return geometry == ModelPartGeometry.PENDING ? null : geometry;
     }
 
     /**

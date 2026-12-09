@@ -50,8 +50,15 @@ final class PartGeometry extends InstanceGeometry {
     private final int vertexCount;
 
     PartGeometry(ModelPart part, float scale) {
+        this(part, ModelPartGeometry.create(part, scale));
+    }
+
+    PartGeometry(ModelPartGeometry geometry) {
+        this(null, geometry);
+    }
+
+    private PartGeometry(ModelPart part, ModelPartGeometry geometry) {
         this.part = part;
-        ModelPartGeometry geometry = ModelPartGeometry.create(part, scale);
         this.vertexCount = geometry.vertexCount();
         this.buffers = new InstancedGeometryBuffer(geometry.vertices(), InstancedVertexFormats.ENTITY_VERTEX, InstancedVertexFormats.ENTITY_INSTANCE);
     }
