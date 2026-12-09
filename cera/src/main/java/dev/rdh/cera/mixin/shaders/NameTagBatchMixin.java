@@ -3,7 +3,6 @@ package dev.rdh.cera.mixin.shaders;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.ventooth.swansong.shader.StateGraph.Stack;
 import dev.rdh.argentum.impl.render.entity.NameTagBatch;
 import dev.rdh.argentum.mixin.features.model.BufferBuilderAccessor;
 import dev.rdh.cera.modules.shaders.ShaderRender;
@@ -35,16 +34,11 @@ abstract class NameTagBatchMixin {
         GL11.glPushMatrix();
         GL11.glScalef(1.0F, -1.0F, -1.0F);
         GL11.glNormal3f(0.0F, 1.0F, 0.0F);
-        boolean textured = GlStateManager.TEXTURES[0].state.enabled;
-        if (textured) {
-            ShaderRender.push(Stack.Text);
-        } else {
-            ShaderRender.bindWhiteTexture();
-        }
         try {
+            // Name tags use the surrounding entity program, not the general text program.
+            if (!GlStateManager.TEXTURES[0].state.enabled) ShaderRender.bindWhiteTexture();
             original.call(uploader, buffer);
         } finally {
-            if (textured) ShaderRender.pop(Stack.Text);
             GL11.glPopMatrix();
         }
     }

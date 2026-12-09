@@ -97,7 +97,7 @@ public final class CustomSky implements ResourceReloadListener {
         List<LayerState> sky = layers.get(dimension);
         if (sky == null) return;
 
-        int time = Math.floorMod((int)(world.getTimeOfDay() % 24000L), 24000);
+        int time = DawnSkyClock.signedTime(Math.floorMod((int)(world.getTimeOfDay() % 24000L), 24000));
         float rain = Math.clamp(world.getRain(tickDelta), 0.0F, 1.0F);
         float thunder = Math.clamp(world.getThunder(tickDelta), 0.0F, 1.0F);
         if (rain > 0.0F) thunder = Math.min(1.0F, thunder / rain);
@@ -361,9 +361,9 @@ public final class CustomSky implements ResourceReloadListener {
         }
 
         private float fade(int time) {
-            if (startFadeIn < 0 || between(time, endFadeIn, startFadeOut)) return 1.0F;
-            if (between(time, startFadeIn, endFadeIn)) return (float)Math.floorMod(time - startFadeIn, 24000) / Math.floorMod(endFadeIn - startFadeIn, 24000);
-            if (between(time, startFadeOut, endFadeOut)) return 1.0F - (float)Math.floorMod(time - startFadeOut, 24000) / Math.floorMod(endFadeOut - startFadeOut, 24000);
+            if (startFadeIn < 0 || between(time, endFadeIn, startFadeOut)) return DawnSkyClock.clampSignedFade(1.0F, time);
+            if (between(time, startFadeIn, endFadeIn)) return DawnSkyClock.clampSignedFade((float)Math.floorMod(time - startFadeIn, 24000) / Math.floorMod(endFadeIn - startFadeIn, 24000), time);
+            if (between(time, startFadeOut, endFadeOut)) return DawnSkyClock.clampSignedFade(1.0F - (float)Math.floorMod(time - startFadeOut, 24000) / Math.floorMod(endFadeOut - startFadeOut, 24000), time);
             return 0.0F;
         }
 

@@ -19,6 +19,8 @@
     "shaders.EntityRendererMixin",
     "shaders.EyesLayerMixin",
     "shaders.FastBlockRendererMixin",
+    "shaders.FastBlockRendererOldLightingMixin",
+    "shaders.ParticleCaptureBrightnessMixin",
     "shaders.FishingBobberRendererMixin",
     "shaders.GameRendererMixin",
     "shaders.ItemInHandRendererMixin",

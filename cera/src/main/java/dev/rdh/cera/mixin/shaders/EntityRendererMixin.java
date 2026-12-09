@@ -1,6 +1,9 @@
 package dev.rdh.cera.mixin.shaders;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.rdh.cera.modules.shaders.NameTagRenderContext;
 import dev.rdh.cera.modules.shaders.ShaderRender;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -12,6 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
+    @WrapMethod(method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V")
+    private void cera$trackNameTag(Entity entity, String text, double x, double y, double z, int distance, Operation<Void> original) {
+        NameTagRenderContext.enter();
+        try {
+            original.call(entity, text, x, y, z, distance);
+        } finally {
+            NameTagRenderContext.exit();
+        }
+    }
+
     @WrapWithCondition(method = "postRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/EntityRenderer;renderShadow(Lnet/minecraft/entity/Entity;DDDFF)V"))
     private boolean cera$circleShadow(EntityRenderer<?> renderer, Entity entity, double dx, double dy, double dz, float yaw, float tickDelta) {
         if (!Minecraft.getInstance().cera$getShaderEngine().isInitializedImpl()) {

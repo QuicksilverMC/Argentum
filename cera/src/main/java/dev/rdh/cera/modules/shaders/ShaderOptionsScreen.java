@@ -119,6 +119,9 @@ final class ShaderOptionsScreen extends Screen {
                     }
                 }
             }
+            if (entry.entry instanceof ConfigEntry.Profile) {
+                save();
+            }
             applyButton.active = rootScreen.isModified();
             return;
         }

@@ -17,6 +17,10 @@ public final class ShaderRender {
         return Minecraft.getInstance().cera$getShaderEngine().graph().isShadowPass();
     }
 
+    public static boolean isManagedText() {
+        return !NameTagRenderContext.isActive() && isManaged();
+    }
+
     public static boolean isLayerCaptured() {
         var capture = EntityCapture.current();
         return capture != null && capture.isModelActive();

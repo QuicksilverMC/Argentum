@@ -2,6 +2,8 @@ package dev.rdh.cera.modules.shaders;
 
 import com.ventooth.swansong.shader.ShaderState;
 import com.ventooth.swansong.shader.WorldSample;
+import com.ventooth.swansong.shader.loader.ShaderLoaderOutParams;
+import dev.rdh.cera.Cera;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -13,6 +15,19 @@ import net.minecraft.world.biome.Biome;
 import java.util.Map;
 
 public final class CeraShaderState extends ShaderState {
+    private volatile int oldLightingOverride;
+
+    @Override
+    public void applyParams(ShaderLoaderOutParams params) {
+        super.applyParams(params);
+        oldLightingOverride = OldLightingControl.normalize(Cera.CONFIG.oldLightingMode);
+    }
+
+    @Override
+    public float blockLightLevel(float vanilla) {
+        return OldLightingControl.resolve(vanilla, super.blockLightLevel(vanilla), oldLightingOverride);
+    }
+
     @Override
     public double cameraX() {
         var e = Minecraft.getInstance().getCamera();

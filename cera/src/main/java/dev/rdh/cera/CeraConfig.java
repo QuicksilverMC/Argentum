@@ -30,10 +30,12 @@ public class CeraConfig {
     public float renderQuality = 1F;
     public float shadowQuality = 1F;
     public float handDepth = 1F;
+    public int oldLightingMode = 0;
     public boolean depthOfField = false;
     public boolean shaderErrorReports = true;
 
     public void validate() {
+        this.oldLightingMode = dev.rdh.cera.modules.shaders.OldLightingControl.normalize(this.oldLightingMode);
         if (this.betterGrass == null) this.betterGrass = BetterGrass.Mode.OFF;
         if (this.connectedTextures == null) this.connectedTextures = ConnectedTextures.Mode.OFF;
         if (this.dynamicLights == null) this.dynamicLights = DynamicLights.Mode.OFF;

@@ -49,6 +49,11 @@ public final class ShaderPacksScreen extends Screen {
                 }));
         buttons.add(new OptionButton(2, btnX, 70, btnWidth, "hand_depth", HAND_DEPTHS,
                 () -> config.handDepth, value -> config.handDepth = (float) value));
+        buttons.add(new OptionButton(3, btnX, 90, btnWidth, "old_lighting", new float[]{0F, 1F, 2F},
+                () -> OldLightingControl.normalize(config.oldLightingMode), value -> {
+                    config.oldLightingMode = OldLightingControl.normalize((int) value);
+                    Minecraft.getInstance().cera$getShaderEngine().scheduleShaderPackReload();
+                }));
 
         var folderWidth = Math.min(150, listWidth / 2 - 10);
         buttons.add(new ButtonWidget(BUTTON_ID_FOLDER,
@@ -169,7 +174,8 @@ public final class ShaderPacksScreen extends Screen {
         }
 
         private void updateMessage() {
-            message = I18n.translate("cera.options." + key + ".name") + ": " + (float) getter.getAsDouble() + "x";
+            message = "old_lighting".equals(key) ? OldLightingControl.message(getter.getAsDouble())
+                    : I18n.translate("cera.options." + key + ".name") + ": " + (float) getter.getAsDouble() + "x";
         }
     }
 
