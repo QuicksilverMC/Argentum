@@ -4,6 +4,9 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.fabricmc.loader.api.FabricLoader;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.system.Platform;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -60,6 +63,10 @@ public abstract class MinecraftMixin implements MinecraftExtension {
     public ClientWorld world;
 
     @Unique
+    private static final boolean ARGENTUM$PYLON_WINDOW_ALPHA = FabricLoader.getInstance().isModLoaded("pylon")
+            && Platform.get() == Platform.WINDOWS;
+
+    @Unique
     private boolean argentum$renderingDirect;
 
     @Unique
@@ -94,9 +101,13 @@ public abstract class MinecraftMixin implements MinecraftExtension {
         this.argentum$framebufferRequested = false;
     }
 
-    @WrapWithCondition(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V"))
-    private boolean argentum$needsBackbufferClear(int mask) {
-        return this.world == null || GLX.useFbo() && !this.argentum$renderingDirect;
+    @WrapOperation(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V"))
+    private void argentum$clearBackbuffer(int mask, Operation<Void> original) {
+        if (this.world == null) {
+            original.call(mask);
+        } else if (ARGENTUM$PYLON_WINDOW_ALPHA && GLX.useFbo() && !this.argentum$renderingDirect) {
+            original.call(GL11.GL_COLOR_BUFFER_BIT);
+        }
     }
 
     @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILnet/minecraft/client/render/pipeline/RenderTarget;)Lnet/minecraft/text/Text;"))
