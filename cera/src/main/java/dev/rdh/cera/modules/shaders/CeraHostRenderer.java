@@ -5,8 +5,12 @@ import dev.rdh.cera.Cera;
 import com.ventooth.swansong.resources.pack.DimensionInfo;
 import com.ventooth.swansong.shader.HostRenderer;
 import com.ventooth.swansong.shader.Report;
+import com.ventooth.swansong.shader.mappings.BlockStateInfo;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.platform.GLX;
@@ -18,6 +22,7 @@ import net.minecraft.text.LiteralText;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.LocalTime;
+import java.util.List;
 
 public final class CeraHostRenderer implements HostRenderer {
     private static final String CHAT_PREFIX = "[" + Formatting.GOLD + "Cera" + Formatting.RESET + "] ";
@@ -84,9 +89,7 @@ public final class CeraHostRenderer implements HostRenderer {
 
     @Override
     public void bindMainFramebuffer(boolean setViewport) {
-        Minecraft.getInstance()
-                 .getRenderTarget()
-                 .bindWrite(setViewport);
+        Minecraft.getInstance().getRenderTarget().bindWrite(setViewport);
     }
 
     @Override
@@ -111,26 +114,22 @@ public final class CeraHostRenderer implements HostRenderer {
 
     @Override
     public int mainFramebufferId() {
-        return Minecraft.getInstance()
-                        .getRenderTarget().frameBufferId;
+        return Minecraft.getInstance().getRenderTarget().frameBufferId;
     }
 
     @Override
     public int mainFramebufferTexture() {
-        return Minecraft.getInstance()
-                        .getRenderTarget().colorTextureId;
+        return Minecraft.getInstance().getRenderTarget().colorTextureId;
     }
 
     @Override
     public int mainFramebufferWidth() {
-        return Minecraft.getInstance()
-                        .getRenderTarget().width;
+        return Minecraft.getInstance().getRenderTarget().width;
     }
 
     @Override
     public int mainFramebufferHeight() {
-        return Minecraft.getInstance()
-                        .getRenderTarget().height;
+        return Minecraft.getInstance().getRenderTarget().height;
     }
 
     @Override
@@ -162,9 +161,38 @@ public final class CeraHostRenderer implements HostRenderer {
     }
 
     @Override
-    public @Nullable Integer findBlockId(String modId, String blockName) {
+    public List<BlockStateInfo> findBlockStates(String modId, String blockName) {
         var id = new Identifier(modId, blockName);
-        return Block.REGISTRY.containsKey(id) ? Block.getId(Block.REGISTRY.get(id)) : null;
+        return Block.REGISTRY.containsKey(id) ? blockStates(Block.REGISTRY.get(id)) : List.of();
+    }
+
+    @Override
+    public List<BlockStateInfo> findBlockStates(int blockId) {
+        var block = Block.REGISTRY.get(blockId);
+        return Block.getId(block) == blockId ? blockStates(block) : List.of();
+    }
+
+    private static List<BlockStateInfo> blockStates(Block block) {
+        var id = Block.getId(block);
+        var states = new ObjectArrayList<BlockStateInfo>();
+        for (var meta = 0; meta < 16; meta++) {
+            BlockState state;
+            try {
+                state = block.getStateFromMetadata(meta);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (block.getMetadataFromState(state) != meta) {
+                continue;
+            }
+            var properties = new Object2ObjectOpenHashMap<String, String>();
+            for (var entry : state.values().entrySet()) {
+				//noinspection unchecked
+				properties.put(entry.getKey().getName(), entry.getKey().getName(entry.getValue()));
+            }
+            states.add(new BlockStateInfo(id, meta, properties));
+        }
+        return states;
     }
 
     @Override
