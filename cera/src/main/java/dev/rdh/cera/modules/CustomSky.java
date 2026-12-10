@@ -394,38 +394,39 @@ public final class CustomSky implements ResourceReloadListener {
             double size = 100.0;
             float third = 1.0F / 3.0F;
             float twoThirds = 2.0F / 3.0F;
+            float inset = 1.0E-4F;
             BufferBuilder buffer = new BufferBuilder(24 * FORMAT.getVertexSize() / Integer.BYTES);
             buffer.begin(GL11.GL_QUADS, FORMAT);
 
-            buffer.vertex(-size, -size, size).texture(0.0F, 0.0F).nextVertex();
-            buffer.vertex(size, -size, size).texture(0.0F, 0.5F).nextVertex();
-            buffer.vertex(size, -size, -size).texture(third, 0.5F).nextVertex();
-            buffer.vertex(-size, -size, -size).texture(third, 0.0F).nextVertex();
+            buffer.vertex(-size, -size, size).texture(inset, inset).nextVertex();
+            buffer.vertex(size, -size, size).texture(inset, 0.5F - inset).nextVertex();
+            buffer.vertex(size, -size, -size).texture(third - inset, 0.5F - inset).nextVertex();
+            buffer.vertex(-size, -size, -size).texture(third - inset, inset).nextVertex();
 
-            buffer.vertex(size, size, size).texture(third, 0.0F).nextVertex();
-            buffer.vertex(-size, size, size).texture(third, 0.5F).nextVertex();
-            buffer.vertex(-size, size, -size).texture(twoThirds, 0.5F).nextVertex();
-            buffer.vertex(size, size, -size).texture(twoThirds, 0.0F).nextVertex();
+            buffer.vertex(size, size, size).texture(third + inset, inset).nextVertex();
+            buffer.vertex(-size, size, size).texture(third + inset, 0.5F - inset).nextVertex();
+            buffer.vertex(-size, size, -size).texture(twoThirds - inset, 0.5F - inset).nextVertex();
+            buffer.vertex(size, size, -size).texture(twoThirds - inset, inset).nextVertex();
 
-            buffer.vertex(size, size, -size).texture(twoThirds, 0.0F).nextVertex();
-            buffer.vertex(size, -size, -size).texture(twoThirds, 0.5F).nextVertex();
-            buffer.vertex(size, -size, size).texture(1.0F, 0.5F).nextVertex();
-            buffer.vertex(size, size, size).texture(1.0F, 0.0F).nextVertex();
+            buffer.vertex(size, size, -size).texture(twoThirds + inset, inset).nextVertex();
+            buffer.vertex(size, -size, -size).texture(twoThirds + inset, 0.5F - inset).nextVertex();
+            buffer.vertex(size, -size, size).texture(1.0F - inset, 0.5F - inset).nextVertex();
+            buffer.vertex(size, size, size).texture(1.0F - inset, inset).nextVertex();
 
-            buffer.vertex(size, size, size).texture(0.0F, 0.5F).nextVertex();
-            buffer.vertex(size, -size, size).texture(0.0F, 1.0F).nextVertex();
-            buffer.vertex(-size, -size, size).texture(third, 1.0F).nextVertex();
-            buffer.vertex(-size, size, size).texture(third, 0.5F).nextVertex();
+            buffer.vertex(size, size, size).texture(inset, 0.5F + inset).nextVertex();
+            buffer.vertex(size, -size, size).texture(inset, 1.0F - inset).nextVertex();
+            buffer.vertex(-size, -size, size).texture(third - inset, 1.0F - inset).nextVertex();
+            buffer.vertex(-size, size, size).texture(third - inset, 0.5F + inset).nextVertex();
 
-            buffer.vertex(-size, size, size).texture(third, 0.5F).nextVertex();
-            buffer.vertex(-size, -size, size).texture(third, 1.0F).nextVertex();
-            buffer.vertex(-size, -size, -size).texture(twoThirds, 1.0F).nextVertex();
-            buffer.vertex(-size, size, -size).texture(twoThirds, 0.5F).nextVertex();
+            buffer.vertex(-size, size, size).texture(third + inset, 0.5F + inset).nextVertex();
+            buffer.vertex(-size, -size, size).texture(third + inset, 1.0F - inset).nextVertex();
+            buffer.vertex(-size, -size, -size).texture(twoThirds - inset, 1.0F - inset).nextVertex();
+            buffer.vertex(-size, size, -size).texture(twoThirds - inset, 0.5F + inset).nextVertex();
 
-            buffer.vertex(-size, size, -size).texture(twoThirds, 0.5F).nextVertex();
-            buffer.vertex(-size, -size, -size).texture(twoThirds, 1.0F).nextVertex();
-            buffer.vertex(size, -size, -size).texture(1.0F, 1.0F).nextVertex();
-            buffer.vertex(size, size, -size).texture(1.0F, 0.5F).nextVertex();
+            buffer.vertex(-size, size, -size).texture(twoThirds + inset, 0.5F + inset).nextVertex();
+            buffer.vertex(-size, -size, -size).texture(twoThirds + inset, 1.0F - inset).nextVertex();
+            buffer.vertex(size, -size, -size).texture(1.0F - inset, 1.0F - inset).nextVertex();
+            buffer.vertex(size, size, -size).texture(1.0F - inset, 0.5F + inset).nextVertex();
 
             buffer.end();
             VertexBuffer uploaded = new VertexBuffer(FORMAT);
