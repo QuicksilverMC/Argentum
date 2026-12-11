@@ -74,7 +74,7 @@ public final class ConnectedTextures {
         FANCY;
 
         public String key() {
-            return "value.connected_textures." + name().toLowerCase(Locale.ROOT);
+            return this == OFF ? "options.off" : "cera.options.value.connected_textures." + name().toLowerCase(Locale.ROOT);
         }
     }
 }

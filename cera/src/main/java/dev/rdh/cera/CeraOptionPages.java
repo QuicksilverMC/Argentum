@@ -100,7 +100,7 @@ final class CeraOptionPages {
                                                                           OptionFlag... flags) {
         return OptionImpl.createBuilder(int.class, Cera.CONFIG_STORAGE)
                 .setId(id(id))
-                .setControl(option -> new SliderControl(option, 0, values.length - 1, 1, value -> text(key.apply(values[value]))))
+                .setControl(option -> new SliderControl(option, 0, values.length - 1, 1, value -> TextComponent.translatable(key.apply(values[value]))))
                 .setBinding((config, value) -> setter.accept(config, values[value]), config -> getter.apply(config).ordinal())
                 .setFlags(flags)
                 .build();

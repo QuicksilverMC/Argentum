@@ -210,7 +210,7 @@ public final class BetterGrass {
         FANCY;
 
         public String key() {
-            return "value.better_grass." + this.name().toLowerCase();
+            return this == OFF ? "options.off" : "cera.options.value.better_grass." + this.name().toLowerCase();
         }
     }
 }

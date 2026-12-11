@@ -48,6 +48,14 @@ public class CeraConfig {
     public enum OldLighting {
         DEFAULT, ON, OFF;
 
+        public String key() {
+            return switch (this) {
+                case DEFAULT -> "cera.options.old_lighting.default";
+                case ON -> "options.on";
+                case OFF -> "options.off";
+            };
+        }
+
         public float blockLightLevel(float vanilla, float pack) {
             return switch (this) {
                 case DEFAULT -> pack;

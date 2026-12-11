@@ -245,7 +245,7 @@ public final class DynamicLights {
         FANCY;
 
         public String key() {
-            return "value.dynamic_lights." + name().toLowerCase();
+            return this == OFF ? "options.off" : "cera.options.value.dynamic_lights." + name().toLowerCase();
         }
     }
 }

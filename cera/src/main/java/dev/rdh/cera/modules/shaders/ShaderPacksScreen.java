@@ -153,7 +153,7 @@ public final class ShaderPacksScreen extends Screen {
 
     private static String oldLightingMessage() {
         return I18n.translate("cera.options.old_lighting.name") + ": "
-                + I18n.translate("cera.options.old_lighting." + Cera.CONFIG.oldLighting.name().toLowerCase(Locale.ROOT));
+                + I18n.translate(Cera.CONFIG.oldLighting.key());
     }
 
     private static final class OptionButton extends ButtonWidget {

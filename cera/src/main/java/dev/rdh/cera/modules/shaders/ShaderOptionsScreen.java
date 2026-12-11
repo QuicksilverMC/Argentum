@@ -81,7 +81,7 @@ final class ShaderOptionsScreen extends Screen {
 
     private static String label(ConfigEntry entry) {
         var mutable = (ConfigEntry.Mutable) entry;
-        var value = entry instanceof ConfigEntry.Toggleable toggleable ? toggleable.getValue() ? "ON" : "OFF" : entry.valueName();
+        var value = entry instanceof ConfigEntry.Toggleable toggleable ? I18n.translate(toggleable.getValue() ? "options.on" : "options.off") : entry.valueName();
         return entry.optionName() + ": " + color(mutable) + value;
     }
 
