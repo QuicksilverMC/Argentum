@@ -13,6 +13,11 @@ public final class ShaderRender {
         return Minecraft.getInstance().cera$getShaderEngine().graph().isManaged();
     }
 
+    public static boolean isManagedText() {
+        var engine = Minecraft.getInstance().cera$getShaderEngine();
+        return engine.graph().isManaged() && !engine.isDrawingNameTag();
+    }
+
     public static boolean isShadowPass() {
         return Minecraft.getInstance().cera$getShaderEngine().graph().isShadowPass();
     }

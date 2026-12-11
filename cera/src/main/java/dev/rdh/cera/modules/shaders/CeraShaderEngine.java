@@ -51,9 +51,18 @@ public final class CeraShaderEngine extends ShaderEngine<CeraShaderState> implem
             .edge(RenderChunk1, RenderClouds, RenderLast);
 
     private DynamicTexture whiteTexture;
+    private boolean drawingNameTag;
 
     public CeraShaderEngine() {
         super(new CeraShaderState(), new CeraHostRenderer(), new CeraShadowPassRenderer(), STAGE_ORDER);
+    }
+
+    public boolean isDrawingNameTag() {
+        return drawingNameTag;
+    }
+
+    public void setDrawingNameTag(boolean drawingNameTag) {
+        this.drawingNameTag = drawingNameTag;
     }
 
     public void start() {
