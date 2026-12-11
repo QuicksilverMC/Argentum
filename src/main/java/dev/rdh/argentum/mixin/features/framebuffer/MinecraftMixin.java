@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.Platform;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -18,7 +17,6 @@ import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.ext.MinecraftExtension;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GameGui;
 import net.minecraft.client.gui.chat.ChatGui;
 import net.minecraft.client.gui.screen.Screen;
@@ -47,17 +45,10 @@ public abstract class MinecraftMixin implements MinecraftExtension {
     public GameGui gui;
 
     @Shadow
-    @Final
-    public File gameDir;
-
-    @Shadow
     public int width;
 
     @Shadow
     public int height;
-
-    @Shadow
-    private RenderTarget renderTarget;
 
     @Shadow
     public ClientWorld world;
@@ -112,7 +103,7 @@ public abstract class MinecraftMixin implements MinecraftExtension {
 
     @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILnet/minecraft/client/render/pipeline/RenderTarget;)Lnet/minecraft/text/Text;"))
     private Text argentum$deferScreenshot(File gameDir, int width, int height, RenderTarget target, Operation<Text> original) {
-        this.argentum$runAfterFramebufferFrame(() -> this.gui.getChat().addMessage(Screenshot.take(this.gameDir, this.width, this.height, this.renderTarget)));
+        this.argentum$runAfterFramebufferFrame(() -> this.gui.getChat().addMessage(original.call(gameDir, width, height, target)));
         return null;
     }
 
