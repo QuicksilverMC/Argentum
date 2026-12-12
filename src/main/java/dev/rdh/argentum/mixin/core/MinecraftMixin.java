@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.compat.NvidiaWorkarounds;
-import dev.rdh.argentum.impl.compat.PylonFullscreen;
+import dev.rdh.argentum.impl.compat.PylonCompat;
 import dev.rdh.argentum.impl.render.gui.hud.item.GuiItemIcons;
 
 import java.util.ArrayList;
@@ -40,7 +40,7 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "initDisplayMode", at = @At("HEAD"))
     private void argentum$applyFullscreenMode(CallbackInfo ci) {
-        PylonFullscreen.sync();
+        PylonCompat.syncFullscreen();
     }
 
     @Inject(method = "initDisplay", at = @At("RETURN"))
