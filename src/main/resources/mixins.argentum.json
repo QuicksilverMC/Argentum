@@ -32,7 +32,7 @@
     "features.terrain.BakedQuadMixin", "features.terrain.BlockModelRendererMixin",
     "features.text.SignRendererMixin",
     "features.terrain.FaceBakeryMixin", "features.terrain.FlatLightPipelineMixin",
-    "features.terrain.BiomeColorsMixin",
+    "features.terrain.BiomeColorsMixin", "features.terrain.ClientPlayerInteractionManagerMixin",
     "features.texture.ItemRendererMixin",
     "features.texture.TextureAtlasMixin", "features.texture.TextureAtlasSpriteMixin",
     "features.texture.TextureManagerMixin", "features.texture.TextureUtilMixin",

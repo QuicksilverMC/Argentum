@@ -91,6 +91,10 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         return world == null ? null : world.argentum$getWorldRenderer();
     }
 
+    public void setPlayerEdit(boolean playerEdit) {
+        if (this.renderSectionManager != null) this.renderSectionManager.setPlayerEdit(playerEdit);
+    }
+
     /**
      * Schedules rebuilds that never block the frame, for changes that happen every tick.
      */

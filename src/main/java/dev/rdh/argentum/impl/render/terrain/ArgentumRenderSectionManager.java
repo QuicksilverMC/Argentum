@@ -49,6 +49,7 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
     private final World world;
     private final ClonedChunkSectionCache sectionCache;
     private boolean deferringRebuild;
+    private boolean playerEdit;
 
     public ArgentumRenderSectionManager(RenderPassConfiguration<?> configuration, World world, int renderDistance, CommandList commandList, int minSection, int maxSection, int requestedThreads, boolean hasShadowPass, ChunkProgramCache programs) {
         super(configuration, () -> new ArgentumChunkBuildContext(configuration), (device, config) -> createChunkRenderer(device, config, programs), renderDistance, commandList, minSection, maxSection, requestedThreads, hasShadowPass);
@@ -155,7 +156,7 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
     @Override
     protected void scheduleSectionForRebuild(int x, int y, int z, boolean important) {
         this.sectionCache.invalidate(x, y, z);
-        super.scheduleSectionForRebuild(x, y, z, important);
+        super.scheduleSectionForRebuild(x, y, z, important || this.playerEdit);
     }
 
     @Override
@@ -172,9 +173,13 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
         }
     }
 
+    public void setPlayerEdit(boolean playerEdit) {
+        this.playerEdit = playerEdit;
+    }
+
     @Override
     protected boolean allowImportantRebuilds() {
-        return !Argentum.CONFIG.deferChunkUpdates && !this.deferringRebuild;
+        return (this.playerEdit || !Argentum.CONFIG.deferChunkUpdates) && !this.deferringRebuild;
     }
 
     @Override
