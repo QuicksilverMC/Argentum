@@ -1,6 +1,7 @@
 package dev.rdh.argentum.mixin.core;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.world.ClientWorld;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import org.embeddedt.embeddium.impl.render.frame.RenderAheadManager;
@@ -28,6 +29,9 @@ public abstract class MinecraftMixin {
 
     @Shadow
     private boolean logGlErrors;
+
+    @Shadow
+    public ClientWorld world;
 
     @Inject(method = "initDisplay", at = @At("HEAD"))
     private void argentum$installNvidiaWorkarounds(CallbackInfo ci) {
@@ -77,6 +81,11 @@ public abstract class MinecraftMixin {
     @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;unbindWrite()V"))
     private void argentum$flushGuiItems(CallbackInfo ci) {
         GuiItemIcons.flush();
+    }
+
+    @WrapWithCondition(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V"))
+    private boolean argentum$needsBackbufferClear(int mask) {
+        return this.world == null;
     }
 
     @WrapWithCondition(method = "runGame", at = @At(value = "INVOKE", target = "Ljava/lang/Thread;yield()V"))
