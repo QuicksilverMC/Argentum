@@ -44,7 +44,8 @@ public abstract class RenderTargetMixin {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        opaqueBlit.set(disableBlend
+        opaqueBlit.set(PylonCompat.SUPPORTED
+                && disableBlend
                 && mc.getRenderTarget() == (Object) this
                 && width == mc.width
                 && height == mc.height);

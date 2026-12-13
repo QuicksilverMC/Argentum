@@ -69,10 +69,6 @@ public final class PylonCompat {
     }
 
     public static void writeOpaque(Runnable draw) {
-        if (SUPPORTED) {
-            WindowAlpha.writeOpaque(draw);
-        } else {
-            draw.run();
-        }
+        WindowAlpha.writeOpaque(draw);
     }
 }
