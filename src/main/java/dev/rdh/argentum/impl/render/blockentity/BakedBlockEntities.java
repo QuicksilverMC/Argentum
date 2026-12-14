@@ -136,8 +136,10 @@ public final class BakedBlockEntities {
     }
 
     private static void prepareSkull(TextureAtlas atlas, SkullBlockEntity skull) {
-        Identifier texture = skullTexture(skull);
         SkullBlockEntityExtension state = (SkullBlockEntityExtension)skull;
+        boolean waiting = state.argentum$isWaitingForGeometry();
+        if (skull.getType() != 3 && !waiting) return;
+        Identifier texture = skullTexture(skull);
         if (skull.getType() == 3) {
             SlotSheet heads = atlas.argentum$getPlayerHeads();
             SlotSheet.Entry entry = heads == null ? null : heads.upload(texture);
@@ -147,7 +149,7 @@ public final class BakedBlockEntities {
                 return;
             }
         }
-        if (state.argentum$isWaitingForGeometry()
+        if (waiting
                 && (Object)BlockEntityRenderDispatcher.INSTANCE.getRenderer(skull) instanceof SkullRenderer renderer
                 && BlockEntityBaker.customGeometry(skullModel(renderer, skull.getType()), texture) != null) {
             state.argentum$setWaitingForGeometry(false);

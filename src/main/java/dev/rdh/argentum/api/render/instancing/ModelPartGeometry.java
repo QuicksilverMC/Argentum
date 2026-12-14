@@ -43,17 +43,13 @@ public record ModelPartGeometry(FloatBuffer vertices, int vertexCount) {
      * Skull geometry is only baked into sections when its texture uv stays within the texture (0 to 1), with v within
      * the head rows (0 to 0.25) for player heads; other geometry is drawn dynamically.
      * <p>
-     * Call on the render thread. Baked sections are rebuilt, so call this again whenever the source starts
-     * returning different geometry for a texture it has already answered.
+     * Call on the render thread. Skulls that were baked with other geometry keep it until their section rebuilds;
+     * return {@link #PENDING} while geometry is not ready so a skull is rebuilt once it is.
      *
      * @param source the geometry source, or {@code null} to draw the part's own boxes
      */
     public static void setSource(ModelPart part, @Nullable Function<Identifier, ModelPartGeometry> source) {
         part.argentum$setGeometrySource(source);
-        ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
-        if (renderer != null && renderer.getRenderSectionManager() != null) {
-            renderer.getRenderSectionManager().scheduleRebuildAll();
-        }
     }
 
     /**
