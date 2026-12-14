@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 
 public final class NvidiaWorkarounds {
     private static final String WINDOWS_COMMAND_LINE = "dev.rdh.argentum";
-    private static final Pattern NVIDIA_OPENGL_ICD = Pattern.compile("nvoglv(32|64)\\.dll", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NVIDIA_OPENGL_ICD = Pattern.compile("nvoglv(32|64)(\\.dll)?", Pattern.CASE_INSENSITIVE);
 
     private static final int MAX_ENUM_ADAPTERS = 16;
     private static final int ADAPTER_INFO_SIZE = 20;
