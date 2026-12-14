@@ -270,19 +270,14 @@ public final class BlockEntityBaker {
 
     private boolean skull(SkullBlockEntity skull, SkullRenderer renderer, BlockState state) {
         int type = skull.getType();
-        String texture = switch (type) {
-            case 1 -> WITHER_SKULL;
-            case 2 -> ZOMBIE_SKULL;
-            case 4 -> CREEPER_SKULL;
-            default -> SKELETON_SKULL;
-        };
+        String texture = skullSprite(type);
         boolean humanoid = type == 2 || type == 3;
-        Identifier skin = type == 3 ? skin(skull.getProfile()) : new Identifier("textures/" + texture + ".png");
-        ModelPartGeometry[] geometry = customGeometry(humanoid ? renderer.humanoidModel : renderer.model, skin);
-        if (geometry == null) {
-            ((SkullBlockEntityExtension)skull).argentum$setWaitingForGeometry(true);
-            return false;
-        }
+        Identifier skin = skullTexture(skull);
+        ModelPartGeometry[] geometry = customGeometry(skullModel(renderer, type), skin);
+        ((SkullBlockEntityExtension)skull).argentum$setWaitingForGeometry(geometry == null);
+        if (geometry == null) return false;
+        List<ModelPart> parts = (humanoid ? this.humanoidSkullModel : this.skullModel).parts;
+        if (geometry.length > parts.size() || !withinTexture(geometry, type == 3 ? HEAD_V : 1.0F)) return false;
         if (type == 3) {
             SlotSheet heads = this.atlas.argentum$getPlayerHeads();
             SlotSheet.Entry entry = heads == null ? null : heads.entry(skin);
@@ -313,7 +308,6 @@ public final class BlockEntityBaker {
         this.transform.scale(-1.0F, -1.0F, 1.0F);
         this.doubleSided = true;
         float yaw = rotation / (180.0F / (float)Math.PI);
-        List<ModelPart> parts = (humanoid ? this.humanoidSkullModel : this.skullModel).parts;
         for (int i = 0; i < parts.size(); i++) {
             ModelPart part = parts.get(i);
             if (i >= geometry.length || geometry[i] == null) {
@@ -321,6 +315,21 @@ public final class BlockEntityBaker {
             } else {
                 this.transformPart(part, yaw);
                 this.geometry(geometry[i]);
+            }
+        }
+        return true;
+    }
+
+    private static boolean withinTexture(ModelPartGeometry[] geometry, float maxV) {
+        for (ModelPartGeometry part : geometry) {
+            if (part == null) continue;
+            FloatBuffer vertices = part.vertices();
+            int start = vertices.position();
+            for (int i = 0; i < part.vertexCount(); i++) {
+                int index = start + i * 12;
+                float u = vertices.get(index + 3);
+                float v = vertices.get(index + 4);
+                if (u < 0.0F || u > 1.0F || v < 0.0F || v > maxV) return false;
             }
         }
         return true;
@@ -441,12 +450,11 @@ public final class BlockEntityBaker {
         FloatBuffer vertices = geometry.vertices();
         int start = vertices.position();
         for (int first = 0; first < geometry.vertexCount(); first += 4) {
-            int normal = start + first * 12 + 5;
-            this.partTransform.transformDirection(vertices.get(normal), vertices.get(normal + 1), vertices.get(normal + 2), this.normal);
-            int gray = Math.round(shade(this.normal.normalize()) * 255.0F);
-            int color = 0xFF000000 | gray << 16 | gray << 8 | gray;
             for (int i = 0; i < 4; i++) {
                 int index = start + (first + i) * 12;
+                this.partTransform.transformDirection(vertices.get(index + 5), vertices.get(index + 6), vertices.get(index + 7), this.normal);
+                int gray = Math.round(shade(this.normal.normalize()) * 255.0F);
+                int color = 0xFF000000 | gray << 16 | gray << 8 | gray;
                 this.partTransform.transformPosition(vertices.get(index) * MODEL_SCALE, vertices.get(index + 1) * MODEL_SCALE,
                         vertices.get(index + 2) * MODEL_SCALE, this.position);
                 ChunkVertexEncoder.Vertex vertex = this.quad[i];

@@ -152,6 +152,9 @@ public final class ModelInstancer {
     }
 
     private void deleteReleased(CommandList commandList) {
+        if (this.releasedGeometries.isEmpty()) {
+            return;
+        }
         for (PartGeometry geometry : this.releasedGeometries) {
             this.batcher.forget(geometry);
             geometry.delete(commandList);
