@@ -237,6 +237,10 @@ public final class EntityInstancing {
         this.inactiveReason = null;
     }
 
+    public void deleteReleased(CommandList commandList) {
+        this.backend.deleteReleased(commandList);
+    }
+
     public void renderNameTags() {
         this.nameTags.render();
     }

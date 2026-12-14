@@ -151,7 +151,7 @@ public final class ModelInstancer {
         }
     }
 
-    private void deleteReleased(CommandList commandList) {
+    public void deleteReleased(CommandList commandList) {
         if (this.releasedGeometries.isEmpty()) {
             return;
         }
