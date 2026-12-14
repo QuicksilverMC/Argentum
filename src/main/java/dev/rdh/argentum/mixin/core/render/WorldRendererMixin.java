@@ -1,5 +1,6 @@
 package dev.rdh.argentum.mixin.core.render;
 
+import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.ext.WorldExtension;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.embeddedt.embeddium.impl.gl.device.RenderDevice;
@@ -203,16 +204,20 @@ public abstract class WorldRendererMixin implements WorldRendererExtension {
 
     @Redirect(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;callList(I)V", ordinal = 3))
     private void celeritas$renderLowerSky(int list) {
-        GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_FOG_BIT | GL11.GL_CURRENT_BIT);
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            GL14.glBlendColor(GlStateManager.COLOR.r, GlStateManager.COLOR.g, GlStateManager.COLOR.b, 1.0F);
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-            GL11.glFogfv(GL11.GL_FOG_COLOR, stack.floats(0.0F, 0.0F, 0.0F, 0.0F));
-            GL11.glEnable(GL11.GL_BLEND);
-            GL14.glBlendFuncSeparate(GL14.GL_CONSTANT_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+        if (Argentum.CONFIG.blendLowerSky) {
+            GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_FOG_BIT | GL11.GL_CURRENT_BIT);
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                GL14.glBlendColor(GlStateManager.COLOR.r, GlStateManager.COLOR.g, GlStateManager.COLOR.b, 1.0F);
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                GL11.glFogfv(GL11.GL_FOG_COLOR, stack.floats(0.0F, 0.0F, 0.0F, 0.0F));
+                GL11.glEnable(GL11.GL_BLEND);
+                GL14.glBlendFuncSeparate(GL14.GL_CONSTANT_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+                this.argentum$drawDarkSky();
+            } finally {
+                GL11.glPopAttrib();
+            }
+        } else {
             this.argentum$drawDarkSky();
-        } finally {
-            GL11.glPopAttrib();
         }
     }
 

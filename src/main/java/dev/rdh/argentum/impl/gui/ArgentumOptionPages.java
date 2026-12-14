@@ -87,6 +87,7 @@ public final class ArgentumOptionPages {
         private static final OptionIdentifier<Void> FASTER_WEATHER = OptionIdentifier.create(Argentum.ID, "faster_weather");
         private static final OptionIdentifier<Void> GREEDY_RENDER_THREAD = OptionIdentifier.create(Argentum.ID, "greedy_render_thread");
         private static final OptionIdentifier<Void> FOG_SHAPE = OptionIdentifier.create(Argentum.ID, "fog_shape");
+        private static final OptionIdentifier<Void> BLEND_LOWER_SKY = OptionIdentifier.create(Argentum.ID, "blend_lower_sky");
         private static final OptionIdentifier<Void> FULLSCREEN_MODE = OptionIdentifier.create(Argentum.ID, "fullscreen_mode");
         private static final OptionIdentifier<Void> FULLSCREEN_RESOLUTION = OptionIdentifier.create(Argentum.ID, "fullscreen_resolution");
         private static final OptionIdentifier<Void> VERTEX_FORMAT = OptionIdentifier.create(Argentum.ID, "vertex_format");
@@ -275,6 +276,11 @@ public final class ArgentumOptionPages {
                 .add(option(boolean.class, CONFIG_STORAGE, StandardOptions.Option.SKY_FOG)
                         .setControl(TickBoxControl::new)
                         .setBinding((config, value) -> config.useSkyFog = value, config -> config.useSkyFog)
+                        .setImpact(OptionImpact.LOW)
+                        .build())
+                .add(option(boolean.class, CONFIG_STORAGE, Option.BLEND_LOWER_SKY)
+                        .setControl(TickBoxControl::new)
+                        .setBinding((config, value) -> config.blendLowerSky = value, config -> config.blendLowerSky)
                         .setImpact(OptionImpact.LOW)
                         .build())
                 .add(option(int.class, CONFIG_STORAGE, StandardOptions.Option.BIOME_BLEND)
