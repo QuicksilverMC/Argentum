@@ -8,6 +8,7 @@ import dev.rdh.argentum.impl.render.terrain.compile.PrimitiveBuiltRenderSectionD
 import dev.rdh.argentum.impl.world.cloned.ChunkRenderContext;
 import dev.rdh.argentum.mixin.features.model.instancing.BoxAccessor;
 import org.embeddedt.embeddium.api.util.ColorABGR;
+import org.embeddedt.embeddium.api.util.ColorARGB;
 import org.embeddedt.embeddium.impl.model.quad.BakedQuadView;
 import org.embeddedt.embeddium.impl.model.quad.properties.ModelQuadFacing;
 import org.embeddedt.embeddium.impl.render.chunk.compile.ChunkBuildBuffers;
@@ -204,8 +205,12 @@ public final class BlockEntityBaker {
             float brightness = light(this.normalMatrix.transform(this.normal.set(face.getOffsetX(), face.getOffsetY(), face.getOffsetZ()))
                     .normalize());
             int rgb = quad.hasTint() && tints != null ? tints[quad.getTintIndex()] : 0xFFFFFF;
-            int color = ColorABGR.pack(Math.min(255, Math.round((rgb >> 16 & 0xFF) * brightness)),
-                    Math.min(255, Math.round((rgb >> 8 & 0xFF) * brightness)), Math.min(255, Math.round((rgb & 0xFF) * brightness)), 0xFF);
+            int color = ColorABGR.pack(
+                    Math.min(255, Math.round(ColorARGB.unpackRed(rgb) * brightness)),
+                    Math.min(255, Math.round(ColorARGB.unpackGreen(rgb) * brightness)),
+                    Math.min(255, Math.round(ColorARGB.unpackBlue(rgb) * brightness)),
+                    0xFF
+            );
             for (int corner = 0; corner < 4; corner++) {
                 int offset = corner * stride;
                 this.partTransform.transformPosition(Float.intBitsToFloat(vertices[offset]), Float.intBitsToFloat(vertices[offset + 1]),
@@ -380,8 +385,12 @@ public final class BlockEntityBaker {
         for (int glyph = 0; glyph < colors.length; glyph++) {
             Region texture = text.texture(glyph);
             int rgb = colors[glyph];
-            int color = ColorABGR.pack(Math.round((rgb >> 16 & 0xFF) * shade), Math.round((rgb >> 8 & 0xFF) * shade),
-                    Math.round((rgb & 0xFF) * shade), 0xFF);
+            int color = ColorABGR.pack(
+                    Math.round(ColorARGB.unpackRed(rgb) * shade),
+                    Math.round(ColorARGB.unpackGreen(rgb) * shade),
+                    Math.round(ColorARGB.unpackBlue(rgb) * shade),
+                    0xFF
+            );
             for (int corner = 0; corner < 4; corner++) {
                 int index = (glyph * 4 + corner) * 4;
                 this.textTransform.transformPosition(vertices[index], vertices[index + 1], 0.0F, this.position);
@@ -454,7 +463,7 @@ public final class BlockEntityBaker {
                 int index = start + (first + i) * 12;
                 this.partTransform.transformDirection(vertices.get(index + 5), vertices.get(index + 6), vertices.get(index + 7), this.normal);
                 int gray = Math.round(shade(this.normal.normalize()) * 255.0F);
-                int color = 0xFF000000 | gray << 16 | gray << 8 | gray;
+                int color = ColorABGR.pack(gray, gray, gray, 0xFF);
                 this.partTransform.transformPosition(vertices.get(index) * MODEL_SCALE, vertices.get(index + 1) * MODEL_SCALE,
                         vertices.get(index + 2) * MODEL_SCALE, this.position);
                 ChunkVertexEncoder.Vertex vertex = this.quad[i];
@@ -479,7 +488,7 @@ public final class BlockEntityBaker {
                 .cross((float)(a.x - b.x), (float)(a.y - b.y), (float)(a.z - b.z));
         float shade = shade(this.partTransform.transformDirection(this.normal).normalize());
         int gray = Math.round(shade * 255.0F);
-        int color = 0xFF000000 | gray << 16 | gray << 8 | gray;
+        int color = ColorABGR.pack(gray, gray, gray, 0xFF);
 
         for (int i = 0; i < 4; i++) {
             Vertex source = vertices[i];
