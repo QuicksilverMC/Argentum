@@ -151,6 +151,7 @@ public final class BakedBlockEntities {
         }
         if (waiting
                 && (Object)BlockEntityRenderDispatcher.INSTANCE.getRenderer(skull) instanceof SkullRenderer renderer
+                && renderer.getClass() == SkullRenderer.class
                 && BlockEntityBaker.customGeometry(skullModel(renderer, skull.getType()), texture) != null) {
             state.argentum$setWaitingForGeometry(false);
             rebuild(skull.getWorld(), skull.getPos());

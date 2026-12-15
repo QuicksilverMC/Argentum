@@ -277,7 +277,7 @@ public final class BlockEntityBaker {
         ((SkullBlockEntityExtension)skull).argentum$setWaitingForGeometry(geometry == null);
         if (geometry == null) return false;
         List<ModelPart> parts = (humanoid ? this.humanoidSkullModel : this.skullModel).parts;
-        if (geometry.length > parts.size() || !withinTexture(geometry, type == 3 ? HEAD_V : 1.0F)) return false;
+        if (!withinTexture(geometry, type == 3 ? HEAD_V : 1.0F)) return false;
         if (type == 3) {
             SlotSheet heads = this.atlas.argentum$getPlayerHeads();
             SlotSheet.Entry entry = heads == null ? null : heads.entry(skin);

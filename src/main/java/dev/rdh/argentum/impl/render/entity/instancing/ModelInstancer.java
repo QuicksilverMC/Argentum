@@ -136,12 +136,7 @@ public final class ModelInstancer {
     private final ObjectArrayList<PartGeometry> releasedGeometries = new ObjectArrayList<>();
 
     public InstanceGeometry geometry(ModelPartGeometry geometry) {
-        PartGeometry cached = this.customGeometries.get(geometry);
-        if (cached == null) {
-            cached = new PartGeometry(geometry);
-            this.customGeometries.put(geometry, cached);
-        }
-        return cached;
+        return this.customGeometries.computeIfAbsent(geometry, (ModelPartGeometry key) -> new PartGeometry(key));
     }
 
     public void release(ModelPartGeometry geometry) {
@@ -215,14 +210,6 @@ public final class ModelInstancer {
     }
 
     public BatchStats flush(CommandList commandList) {
-        try {
-            return this.flushBatch(commandList);
-        } finally {
-            this.deleteReleased(commandList);
-        }
-    }
-
-    private BatchStats flushBatch(CommandList commandList) {
         if (!this.batchActive) {
             return BatchStats.EMPTY;
         }
@@ -337,7 +324,7 @@ public final class ModelInstancer {
             }
         }
         this.boxTemplates.clear();
-        this.customGeometries.values().forEach(this.releasedGeometries::add);
+        this.releasedGeometries.addAll(this.customGeometries.values());
         this.customGeometries.clear();
         this.deleteReleased(commandList);
         if (this.arrowGeometry != null) {
