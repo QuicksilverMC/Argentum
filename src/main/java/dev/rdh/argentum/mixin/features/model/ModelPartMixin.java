@@ -16,10 +16,12 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.impl.ext.ModelPartExtension;
 import dev.rdh.argentum.impl.render.entity.instancing.EntityCapture;
 
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Mixin(ModelPart.class)
 public abstract class ModelPartMixin implements ModelPartExtension {
@@ -43,6 +45,9 @@ public abstract class ModelPartMixin implements ModelPartExtension {
 
     @Unique
     private Consumer<ModelPart> argentum$renderListener;
+
+    @Unique
+    private volatile Function<Identifier, ModelPartGeometry> argentum$geometrySource;
 
     @WrapMethod(method = "render")
     private void celeritas$recordModelPart(float scale, Operation<Void> original) {
@@ -128,6 +133,16 @@ public abstract class ModelPartMixin implements ModelPartExtension {
     @Override
     public void argentum$setRenderListener(Consumer<ModelPart> listener) {
         this.argentum$renderListener = listener;
+    }
+
+    @Override
+    public Function<Identifier, ModelPartGeometry> argentum$getGeometrySource() {
+        return this.argentum$geometrySource;
+    }
+
+    @Override
+    public void argentum$setGeometrySource(Function<Identifier, ModelPartGeometry> source) {
+        this.argentum$geometrySource = source;
     }
 
     @Override

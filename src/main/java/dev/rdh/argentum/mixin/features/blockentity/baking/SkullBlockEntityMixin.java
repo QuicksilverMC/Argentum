@@ -28,6 +28,19 @@ public abstract class SkullBlockEntityMixin implements SkullBlockEntityExtension
         this.argentum$bakedHead = region;
     }
 
+    @Unique
+    private volatile boolean argentum$waitingForGeometry;
+
+    @Override
+    public boolean argentum$isWaitingForGeometry() {
+        return this.argentum$waitingForGeometry;
+    }
+
+    @Override
+    public void argentum$setWaitingForGeometry(boolean waiting) {
+        this.argentum$waitingForGeometry = waiting;
+    }
+
     @Inject(method = "readNbt", at = @At("TAIL"))
     private void argentum$rebuildWithNewType(NbtCompound nbt, CallbackInfo ci) {
         BlockEntity self = (BlockEntity)(Object)this;

@@ -67,6 +67,11 @@ final class InstanceBatcher {
         return this.models.computeIfAbsent(model, ignored -> new ModelGeometry());
     }
 
+    void forget(InstanceGeometry geometry) {
+        this.textures.values().forEach(map -> map.values().forEach(batch -> batch.parts.remove(geometry)));
+        this.arrayTextures.values().forEach(map -> map.values().forEach(batch -> batch.parts.remove(geometry)));
+    }
+
     void delete(CommandList commandList) {
         if (this.white != null) {
             this.white.clearGlId();

@@ -5,9 +5,11 @@ import net.minecraft.client.render.model.ModelPart;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.api.render.instancing.InstanceDrawTarget;
 import dev.rdh.argentum.api.render.instancing.InstanceObserver;
+import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.api.render.instancing.TextureArrayManager;
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -128,6 +130,31 @@ public final class ModelInstancer {
             this.arrowGeometry = new ArrowGeometry();
         }
         return this.arrowGeometry;
+    }
+
+    private final Reference2ReferenceOpenHashMap<ModelPartGeometry, PartGeometry> customGeometries = new Reference2ReferenceOpenHashMap<>();
+    private final ObjectArrayList<PartGeometry> releasedGeometries = new ObjectArrayList<>();
+
+    public InstanceGeometry geometry(ModelPartGeometry geometry) {
+        return this.customGeometries.computeIfAbsent(geometry, (ModelPartGeometry key) -> new PartGeometry(key));
+    }
+
+    public void release(ModelPartGeometry geometry) {
+        PartGeometry released = this.customGeometries.remove(geometry);
+        if (released != null) {
+            this.releasedGeometries.add(released);
+        }
+    }
+
+    public void deleteReleased(CommandList commandList) {
+        if (this.releasedGeometries.isEmpty()) {
+            return;
+        }
+        for (PartGeometry geometry : this.releasedGeometries) {
+            this.batcher.forget(geometry);
+            geometry.delete(commandList);
+        }
+        this.releasedGeometries.clear();
     }
 
     private final BoxGeometry[] boxGeometries = new BoxGeometry[2];
@@ -297,6 +324,9 @@ public final class ModelInstancer {
             }
         }
         this.boxTemplates.clear();
+        this.releasedGeometries.addAll(this.customGeometries.values());
+        this.customGeometries.clear();
+        this.deleteReleased(commandList);
         if (this.arrowGeometry != null) {
             this.arrowGeometry.delete(commandList);
             this.arrowGeometry = null;

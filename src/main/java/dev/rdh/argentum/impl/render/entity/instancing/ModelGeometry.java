@@ -10,6 +10,10 @@ import net.minecraft.client.render.model.ModelPart;
 import org.embeddedt.embeddium.impl.gl.device.CommandList;
 import org.joml.Matrix4f;
 import org.joml.Vector4fc;
+import org.lwjgl.BufferUtils;
+
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 
 public final class ModelGeometry {
     private final ObjectArrayList<PartGeometry> parts = new ObjectArrayList<>();
@@ -50,10 +54,21 @@ final class PartGeometry extends InstanceGeometry {
     private final int vertexCount;
 
     PartGeometry(ModelPart part, float scale) {
+        this(part, ModelPartGeometry.create(part, scale));
+    }
+
+    PartGeometry(ModelPartGeometry geometry) {
+        this(null, geometry);
+    }
+
+    private PartGeometry(ModelPart part, ModelPartGeometry geometry) {
         this.part = part;
-        ModelPartGeometry geometry = ModelPartGeometry.create(part, scale);
         this.vertexCount = geometry.vertexCount();
-        this.buffers = new InstancedGeometryBuffer(geometry.vertices(), InstancedVertexFormats.ENTITY_VERTEX, InstancedVertexFormats.ENTITY_INSTANCE);
+        FloatBuffer vertices = geometry.vertices().slice(geometry.vertices().position(), this.vertexCount * 12);
+        if (!vertices.isDirect() || vertices.order() != ByteOrder.nativeOrder()) {
+            vertices = BufferUtils.createFloatBuffer(vertices.remaining()).put(vertices).flip();
+        }
+        this.buffers = new InstancedGeometryBuffer(vertices, InstancedVertexFormats.ENTITY_VERTEX, InstancedVertexFormats.ENTITY_INSTANCE);
     }
 
     ModelPart part() {

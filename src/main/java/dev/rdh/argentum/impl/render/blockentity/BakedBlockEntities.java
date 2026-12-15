@@ -13,15 +13,18 @@ import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.SkullBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.TextRenderer;
-import net.minecraft.client.resource.skin.DefaultSkinUtils;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.block.entity.SkullRenderer;
+import net.minecraft.client.render.model.block.entity.SkullModel;
 import net.minecraft.client.render.texture.HttpTexture;
 import net.minecraft.client.render.texture.SimpleTexture;
 import net.minecraft.client.render.texture.Texture;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
 import net.minecraft.client.render.texture.TextureUtil;
-import net.minecraft.resource.Identifier;
+import net.minecraft.client.resource.skin.DefaultSkinUtils;
 import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.resource.Identifier;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -51,6 +54,7 @@ public final class BakedBlockEntities {
     static final String WHITE = "argentum:entity/white";
     private static final int SKIN_WIDTH = 64;
     private static final int HEAD_HEIGHT = 16;
+    static final float HEAD_V = (float)HEAD_HEIGHT / SKIN_WIDTH;
     private static final int FONT_PAGE_SIZE = 256;
     private static final int MAP_SIZE = 128;
     public static final int MAP_PAGE_SIZE = 1024;
@@ -123,20 +127,33 @@ public final class BakedBlockEntities {
         if (!enabled()) return;
         TextureAtlas atlas = Minecraft.getInstance().getBlocksAtlas();
         for (BlockEntity blockEntity : blockEntities) {
-            if (blockEntity instanceof SkullBlockEntity skull && skull.getType() == 3) {
-                prepareHead(atlas, skull);
+            if (blockEntity instanceof SkullBlockEntity skull) {
+                prepareSkull(atlas, skull);
             } else if (blockEntity instanceof SignBlockEntity sign) {
                 prepareText(atlas, sign);
             }
         }
     }
 
-    private static void prepareHead(TextureAtlas atlas, SkullBlockEntity skull) {
-        SlotSheet heads = atlas.argentum$getPlayerHeads();
-        SlotSheet.Entry entry = heads == null ? null : heads.upload(skin(skull.getProfile()));
+    private static void prepareSkull(TextureAtlas atlas, SkullBlockEntity skull) {
         SkullBlockEntityExtension state = (SkullBlockEntityExtension)skull;
-        if (entry != null && state.argentum$getBakedHead() != entry) {
-            state.argentum$setBakedHead(entry);
+        boolean waiting = state.argentum$isWaitingForGeometry();
+        if (skull.getType() != 3 && !waiting) return;
+        Identifier texture = skullTexture(skull);
+        if (skull.getType() == 3) {
+            SlotSheet heads = atlas.argentum$getPlayerHeads();
+            SlotSheet.Entry entry = heads == null ? null : heads.upload(texture);
+            if (entry != null && state.argentum$getBakedHead() != entry) {
+                state.argentum$setBakedHead(entry);
+                rebuild(skull.getWorld(), skull.getPos());
+                return;
+            }
+        }
+        if (waiting
+                && (Object)BlockEntityRenderDispatcher.INSTANCE.getRenderer(skull) instanceof SkullRenderer renderer
+                && renderer.getClass() == SkullRenderer.class
+                && BlockEntityBaker.customGeometry(skullModel(renderer, skull.getType()), texture) != null) {
+            state.argentum$setWaitingForGeometry(false);
             rebuild(skull.getWorld(), skull.getPos());
         }
     }
@@ -214,6 +231,24 @@ public final class BakedBlockEntities {
         int[] pixels = new int[FONT_PAGE_SIZE * FONT_PAGE_SIZE];
         image.getRGB(0, 0, image.getWidth(), image.getHeight(), pixels, 0, FONT_PAGE_SIZE);
         return pixels;
+    }
+
+    static String skullSprite(int type) {
+        return switch (type) {
+            case 1 -> WITHER_SKULL;
+            case 2 -> ZOMBIE_SKULL;
+            case 4 -> CREEPER_SKULL;
+            default -> SKELETON_SKULL;
+        };
+    }
+
+    static Identifier skullTexture(SkullBlockEntity skull) {
+        int type = skull.getType();
+        return type == 3 ? skin(skull.getProfile()) : new Identifier("textures/" + skullSprite(type) + ".png");
+    }
+
+    static SkullModel skullModel(SkullRenderer renderer, int type) {
+        return type == 2 || type == 3 ? renderer.humanoidModel : renderer.model;
     }
 
     static Identifier skin(GameProfile profile) {

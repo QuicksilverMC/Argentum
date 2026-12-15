@@ -370,6 +370,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
             if (batching) {
                 this.entityInstancing.flush(commandList);
             }
+            this.entityInstancing.deleteReleased(commandList);
         } finally {
             RenderDevice.exitManagedCode();
         }
