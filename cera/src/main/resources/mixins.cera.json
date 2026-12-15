@@ -21,6 +21,7 @@
     "shaders.FastBlockRendererMixin",
     "shaders.FishingBobberRendererMixin",
     "shaders.GameRendererMixin",
+    "shaders.GlStateManagerMixin",
     "shaders.ItemInHandRendererMixin",
     "shaders.ItemGlintMixin",
     "shaders.LightningBoltRendererMixin",
