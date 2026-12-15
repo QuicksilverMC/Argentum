@@ -39,7 +39,9 @@ public final class NvidiaWorkarounds {
                     if (hasNvidiaAdapterWindows()) {
                         Argentum.LOGGER.warn("Applying workaround: hiding Minecraft from the NVIDIA driver so it does not enable Threaded Optimization");
                         setWindowsCommandLine(WINDOWS_COMMAND_LINE);
-                        setWindowsEnvironmentVariable("SHIM_MCCOMPAT", "0x800000001");
+                        if (System.getenv("SHIM_MCCOMPAT") == null) {
+                            setWindowsEnvironmentVariable("SHIM_MCCOMPAT", "0x800000001");
+                        }
                     }
                 }
                 case LINUX -> {
