@@ -6,6 +6,7 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.layer.AbstractArmorLayer;
 import net.minecraft.client.render.model.Model;
 import net.minecraft.client.render.model.ModelPart;
+import net.minecraft.client.render.model.entity.PlayerModel;
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.texture.TextureAtlas;
 import net.minecraft.client.resource.model.BakedModel;
@@ -15,6 +16,7 @@ import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.resource.Identifier;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
+import dev.rdh.argentum.impl.ext.HttpTextureExtension;
 import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
 import dev.rdh.argentum.mixin.features.model.instancing.ModelPartAccessor;
 import org.joml.Matrix4f;
@@ -50,6 +52,7 @@ public final class EntityCapture implements AutoCloseable {
     private boolean modelActive;
     private boolean recorded;
     private boolean player;
+    private boolean translucentSkin;
     private boolean suppressFixedFunction;
     private boolean armorLayer;
     private boolean finished;
@@ -90,8 +93,9 @@ public final class EntityCapture implements AutoCloseable {
         this.model = this.owner.backend().model(model);
         this.entityTexture = texture;
         this.boundTexture = texture;
-        this.pass = player ? InstanceRenderPass.TRANSLUCENT : InstanceRenderPass.NORMAL;
+        this.pass = InstanceRenderPass.NORMAL;
         this.player = player;
+        this.translucentSkin = player && HttpTextureExtension.hasTranslucency(texture);
         this.suppressFixedFunction = !preserveFixedFunction;
         this.packedLight = packedLight;
         this.effectTime = effectTime;
@@ -463,6 +467,10 @@ public final class EntityCapture implements AutoCloseable {
         if (this.pass == InstanceRenderPass.GLINT && !this.glintParts.add(part)) {
             return;
         }
+        InstanceRenderPass previousPass = this.pass;
+        if (this.pass == InstanceRenderPass.NORMAL && this.player && this.translucentSkin && isPlayerOverlay(part)) {
+            this.pass = InstanceRenderPass.TRANSLUCENT;
+        }
         Identifier previousTexture = this.boundTexture;
         if (part.argentum$getTexture() != null) {
             this.boundTexture = part.argentum$getTexture();
@@ -492,6 +500,13 @@ public final class EntityCapture implements AutoCloseable {
         }
         this.popMatrix();
         this.boundTexture = previousTexture;
+        this.pass = previousPass;
+    }
+
+    private static boolean isPlayerOverlay(ModelPart part) {
+        return ((ModelPartAccessor) part).argentum$getModel() instanceof PlayerModel model
+                && (part == model.hat || part == model.jacket || part == model.leftSleeve
+                || part == model.rightSleeve || part == model.leftPants || part == model.rightPants);
     }
 
     private static ModelPartGeometry customGeometry(ModelPart part, Identifier texture) {
@@ -503,10 +518,6 @@ public final class EntityCapture implements AutoCloseable {
         return geometry == ModelPartGeometry.PENDING ? null : geometry;
     }
 
-    /**
-      * Draws each of the part's boxes from the shared unit cube, mapped onto the box by its own matrix.
-      * {@return false if any box is not a plain cuboid}, in which case the caller draws the part's own geometry.
-      */
     private ModelGeometry modelFor(ModelPart part) {
         return this.model != null ? this.model
                 : this.owner.backend().model(((ModelPartAccessor)part).argentum$getModel());
