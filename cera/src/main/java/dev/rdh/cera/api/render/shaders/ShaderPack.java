@@ -8,8 +8,6 @@ import dev.rdh.cera.modules.shaders.ShaderRender;
  * Render thread only.
  */
 public final class ShaderPack {
-    private static int outlineDepth;
-
     private ShaderPack() {
     }
 
@@ -32,13 +30,10 @@ public final class ShaderPack {
         ShaderRender.push(Stack.AABBOutline);
         ShaderRender.bindWhiteTexture();
         ShaderRender.fullBrightLightmap();
-        outlineDepth++;
     }
 
     /** Switches back to the program that was active before {@link #beginOutline()}. */
     public static void endOutline() {
-        if (outlineDepth == 0) return;
-        outlineDepth--;
         ShaderRender.pop(Stack.AABBOutline);
     }
 
