@@ -28,6 +28,7 @@ public class ArgentumConfig {
     public int chunkFadeInDuration = 0;
     public FogShape fogShape = FogShape.SPHERICAL;
     public boolean useSkyFog = false;
+    public boolean blendLowerSky = true;
     public boolean rgssTextureFiltering = false;
     public boolean fasterClouds = true;
     public boolean defaultClouds = false;
