@@ -51,11 +51,6 @@ public abstract class RenderTargetMixin {
                 && height == mc.height);
     }
 
-    @WrapOperation(method = "draw(IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;colorMask(ZZZZ)V", ordinal = 0))
-    private void argentum$unmaskOpaqueBlitAlpha(boolean red, boolean green, boolean blue, boolean alpha, Operation<Void> original, @Share("opaqueBlit") LocalBooleanRef opaqueBlit) {
-        original.call(red, green, blue, alpha || opaqueBlit.get());
-    }
-
     @WrapOperation(method = "draw(IIZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;end()V"))
     private void argentum$drawOpaqueBlit(Tesselator instance, Operation<Void> original, @Share("opaqueBlit") LocalBooleanRef opaqueBlit) {
         if (!opaqueBlit.get()) {
