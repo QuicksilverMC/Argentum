@@ -37,6 +37,16 @@ public final class NameTagBatching {
         batch.end();
     }
 
+    /**
+     * Runs {@code draw} directly in GL from inside a batched tag, for draws the batch can't capture. Anything batched
+     * before it is drawn first, and {@code draw} must undo its own transforms.
+     */
+    public static void drawDirect(Runnable draw) {
+        NameTagBatch batch = NameTagBatch.capturing();
+        if (batch == null) draw.run();
+        else batch.drawDirect(draw);
+    }
+
     private static void draw(Iterable<? extends Runnable> tags) {
         for (Runnable tag : tags) {
             NameTagBatch batch = NameTagBatch.active();
