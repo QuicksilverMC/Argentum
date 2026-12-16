@@ -16,6 +16,7 @@
     "features.model.instancing.ItemRendererMixin", "features.model.instancing.LivingEntityRendererMixin",
     "features.model.instancing.MinecraftMixin", "features.model.instancing.MobSpawnerRendererMixin",
     "features.model.instancing.ModelPartAccessor", "features.model.instancing.PolygonAccessor",
+    "features.matrix.BufferUploaderMixin", "features.matrix.GlStateManagerMixin", "features.matrix.MemoryTrackerMixin", "features.matrix.VertexBufferMixin",
     "features.nametag.EntityRendererMixin", "features.nametag.GLXMixin", "features.nametag.GlStateManagerMixin", "features.nametag.GlStateMixin",
     "features.nametag.LivingEntityRendererMixin", "features.nametag.TesselatorMixin", "features.options.OptionPageFrameMixin",
     "features.options.OptionsScreenMixin", "features.particle.ParticleManagerMixin", "features.particle.ParticleMixin",

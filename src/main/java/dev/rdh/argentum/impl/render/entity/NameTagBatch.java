@@ -2,6 +2,8 @@ package dev.rdh.argentum.impl.render.entity;
 
 import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.gui.font.FontSet;
+import dev.rdh.argentum.impl.render.matrix.DeferredModelView;
+import dev.rdh.argentum.impl.render.matrix.ModelViewDeferral;
 import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
 import dev.rdh.argentum.mixin.features.model.BufferBuilderAccessor;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -19,14 +21,11 @@ import net.minecraft.resource.Identifier;
 import org.embeddedt.embeddium.impl.gl.device.CommandList;
 import org.embeddedt.embeddium.impl.gl.device.RenderDevice;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,7 +33,6 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class NameTagBatch {
-    private static final int STACK_SIZE = 32;
     private static final VertexFormat FORMAT = DefaultVertexFormat.PARTICLE;
     private static final int STRIDE = FORMAT.getIntSize();
     private static final int TEXT_STRIDE = DefaultVertexFormat.POSITION_TEX_COLOR.getIntSize();
@@ -43,8 +41,9 @@ public final class NameTagBatch {
     private static final int ALPHA_SHIFT = LITTLE_ENDIAN ? 24 : 0;
     private static final Comparator<Pass> ORDER = Comparator.comparingInt(Pass::order);
 
-    private final Matrix4fStack matrices = new Matrix4fStack(STACK_SIZE);
-    private final Matrix4f multiplied = new Matrix4f();
+    private final ModelViewDeferral deferral;
+    private final DeferredModelView view;
+    private final Matrix4f eye = new Matrix4f();
     private final Vector3f position = new Vector3f();
     private int[] vertices = new int[256 * STRIDE];
     private int[] source = new int[256 * TEXT_STRIDE];
@@ -60,18 +59,10 @@ public final class NameTagBatch {
     private Matrix4fc camera;
     private boolean active;
     private int depth;
-    private int pushes;
-    private int matrixMode;
-    private boolean lost;
     private int passCount;
     private float lightU = 240.0F;
     private float lightV = 240.0F;
 
-    // while a tag is captured, its gl state and matrix calls will only reach glsm's cache and the mirrored stack
-    // this only flushes and texture unit changes load them into gl, so a mod drawing raw gl inside a tag will break
-    private boolean deferring;
-    private boolean loaded;
-    private boolean underflowed;
     private int[] deferredCaps = new int[8];
     private boolean[] capsBefore = new boolean[8];
     private boolean[] capsAfter = new boolean[8];
@@ -84,7 +75,11 @@ public final class NameTagBatch {
     private float normalX;
     private float normalY;
     private float normalZ;
-    private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
+
+    public NameTagBatch(ModelViewDeferral deferral) {
+        this.deferral = deferral;
+        this.view = new DeferredModelView(deferral, this::applyDeferred);
+    }
 
     public static NameTagBatch active() {
         ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
@@ -121,19 +116,12 @@ public final class NameTagBatch {
         this.passCount = 0;
         this.depth = 0;
         this.active = false;
-        this.deferring = false;
-        this.loaded = false;
+        this.view.cancel();
     }
 
     public void enter() {
         if (this.depth++ == 0) {
-            this.matrices.clear().set(this.camera);
-            this.pushes = 0;
-            this.matrixMode = GL11.GL_MODELVIEW;
-            this.lost = false;
-            this.deferring = true;
-            this.loaded = false;
-            this.underflowed = false;
+            this.view.begin();
             this.deferredCapCount = 0;
             this.maskDeferred = false;
             this.normalDeferred = false;
@@ -147,14 +135,12 @@ public final class NameTagBatch {
 
     public void exit() {
         if (--this.depth > 0) return;
-        if (this.deferring) this.applyDeferred();
-        this.deferring = false;
-        if (this.loaded && !this.underflowed) this.inModelView(GL11::glPopMatrix);
-        this.loaded = false;
+        if (this.view.defers()) this.applyDeferred();
+        this.view.end();
     }
 
     public boolean defers() {
-        return this.depth > 0 && this.deferring;
+        return this.depth > 0 && this.view.defers();
     }
 
     public void deferCap(int cap, boolean enabled) {
@@ -189,18 +175,7 @@ public final class NameTagBatch {
 
     // GL takes the tag's state and matrix, for a draw the batch can't capture
     public void load() {
-        if (this.depth == 0) return;
-        if (this.deferring) {
-            this.applyDeferred();
-            this.deferring = false;
-        }
-        if (!this.loaded) {
-            this.inModelView(() -> {
-                GL11.glPushMatrix();
-                this.loadMatrix();
-            });
-            this.loaded = true;
-        }
+        this.view.load();
     }
 
     private void applyDeferred() {
@@ -220,86 +195,9 @@ public final class NameTagBatch {
         this.normalDeferred = false;
     }
 
-    private void inModelView(Runnable action) {
-        if (this.matrixMode != GL11.GL_MODELVIEW) GL11.glMatrixMode(GL11.GL_MODELVIEW);
-        action.run();
-        if (this.matrixMode != GL11.GL_MODELVIEW) GL11.glMatrixMode(this.matrixMode);
-    }
-
-    private void loadMatrix() {
-        GL11.glLoadMatrix(this.matrices.get(this.matrixBuffer));
-    }
-
-    // after a mirrored change: whether GL's own call can be skipped
-    private boolean mirrored() {
-        if (this.loaded) this.loadMatrix();
-        return true;
-    }
-
     public void setLight(float u, float v) {
         this.lightU = u;
         this.lightV = v;
-    }
-
-    public void matrixMode(int mode) {
-        this.matrixMode = mode;
-    }
-
-    // these return whether GL's own call can be skipped: the mirrored stack holds the tag's matrix
-    public boolean pushMatrix() {
-        if (!this.tracks()) return false;
-        if (this.pushes == STACK_SIZE - 1) {
-            this.load();
-            this.lost = true;
-            return false;
-        }
-        this.matrices.pushMatrix();
-        this.pushes++;
-        return true;
-    }
-
-    public boolean popMatrix() {
-        if (!this.tracks()) return false;
-        if (this.pushes == 0) {
-            this.load();
-            this.lost = true;
-            this.underflowed = true;
-            return false;
-        }
-        this.matrices.popMatrix();
-        this.pushes--;
-        return this.mirrored();
-    }
-
-    public boolean loadIdentity() {
-        if (!this.tracks()) return false;
-        this.matrices.identity();
-        return this.mirrored();
-    }
-
-    public boolean translate(float x, float y, float z) {
-        if (!this.tracks()) return false;
-        this.matrices.translate(x, y, z);
-        return this.mirrored();
-    }
-
-    public boolean rotate(float angle, float x, float y, float z) {
-        if (!this.tracks()) return false;
-        float length = (float)Math.sqrt(x * x + y * y + z * z);
-        if (length != 0.0F) this.matrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
-        return this.mirrored();
-    }
-
-    public boolean scale(float x, float y, float z) {
-        if (!this.tracks()) return false;
-        this.matrices.scale(x, y, z);
-        return this.mirrored();
-    }
-
-    public boolean multiply(FloatBuffer matrix) {
-        if (!this.tracks()) return false;
-        this.matrices.mul(this.multiplied.set(matrix));
-        return this.mirrored();
     }
 
     public boolean canCaptureText() {
@@ -311,7 +209,7 @@ public final class NameTagBatch {
         Pass pass = this.pass(textured ? this.texture(location) : 0);
         int stride = textured ? TEXT_STRIDE : DECORATION_STRIDE;
         int color = textured ? 5 : 3;
-        Matrix4fc matrix = this.matrices;
+        Matrix4fc matrix = this.eye();
         float m00 = matrix.m00(), m01 = matrix.m01(), m02 = matrix.m02();
         float m10 = matrix.m10(), m11 = matrix.m11(), m12 = matrix.m12();
         float m30 = matrix.m30() + m00 * x + m10 * y;
@@ -343,7 +241,7 @@ public final class NameTagBatch {
             Pass pass = this.pass(this.texture(location));
             if (pass.instanceable()) {
                 int base = this.instancing.quads(cached, vertices, length);
-                int tag = base < 0 ? -1 : this.instancing.tag(this.matrices, x, y, (int)this.lightU & 0xFFFF, (int)this.lightV & 0xFFFF);
+                int tag = base < 0 ? -1 : this.instancing.tag(this.eye(), x, y, (int)this.lightU & 0xFFFF, (int)this.lightV & 0xFFFF);
                 if (tag >= 0) {
                     pass.refs(base, length / TEXT_STRIDE / 4, tag, alpha);
                     return;
@@ -476,7 +374,7 @@ public final class NameTagBatch {
         GlStateManager.activeTexture(GLX.GL_TEXTURE0);
         boolean texture = GlStateManager.TEXTURES[0].state.enabled;
         int boundTexture = GlStateManager.TEXTURES[0].texture;
-        int matrixMode = this.depth > 0 ? this.matrixMode : GL11.GL_MODELVIEW;
+        int matrixMode = this.depth > 0 ? this.deferral.matrixMode() : GL11.GL_MODELVIEW;
 
         if (matrixMode != GL11.GL_MODELVIEW) GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
@@ -538,7 +436,11 @@ public final class NameTagBatch {
     }
 
     private boolean tracks() {
-        return this.matrixMode == GL11.GL_MODELVIEW && !this.lost;
+        return this.view.tracks();
+    }
+
+    private Matrix4fc eye() {
+        return this.eye.set(this.camera).mul(this.view.matrices());
     }
 
     private boolean canCapture(boolean textured) {
@@ -559,10 +461,11 @@ public final class NameTagBatch {
         int color = textured ? 5 : 3;
         int light = this.packedLight();
         int[] out = this.vertices(count);
+        Matrix4fc eye = this.eye();
         for (int vertex = 0; vertex < count; vertex++) {
             int from = vertex * stride;
             int to = vertex * STRIDE;
-            this.matrices.transformPosition(this.position.set(Float.intBitsToFloat(source.get(from)),
+            eye.transformPosition(this.position.set(Float.intBitsToFloat(source.get(from)),
                     Float.intBitsToFloat(source.get(from + 1)), Float.intBitsToFloat(source.get(from + 2))));
             out[to] = Float.floatToRawIntBits(this.position.x);
             out[to + 1] = Float.floatToRawIntBits(this.position.y);

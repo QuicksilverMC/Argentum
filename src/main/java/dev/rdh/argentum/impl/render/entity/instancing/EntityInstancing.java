@@ -1,6 +1,7 @@
 package dev.rdh.argentum.impl.render.entity.instancing;
 
 import dev.rdh.argentum.impl.Argentum;
+import dev.rdh.argentum.impl.render.matrix.ModelViewDeferral;
 import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
 
 import net.minecraft.block.Block;
@@ -29,6 +30,7 @@ import java.util.ArrayDeque;
 
 public final class EntityInstancing {
     private final ModelInstancer backend;
+    private final ModelViewDeferral modelViewDeferral;
     private final ArrayDeque<EntityCapture> captures = new ArrayDeque<>();
     private final DeferredNameTags nameTags = new DeferredNameTags();
     private final Matrix4f arrowMatrix = new Matrix4f();
@@ -46,7 +48,8 @@ public final class EntityInstancing {
     private int deferredTexture = -1;
     private int deferredTextureUnit;
 
-    public EntityInstancing(ModelInstancer backend) {
+    public EntityInstancing(ModelInstancer backend, ModelViewDeferral modelViewDeferral) {
+        this.modelViewDeferral = modelViewDeferral;
         this.backend = backend;
     }
 
@@ -139,14 +142,13 @@ public final class EntityInstancing {
         return this.usesStandardAttributes() ? Entities.getId(entity) : 0;
     }
 
-    public EntityCapture beginEntity(Entity entity, Model model, Identifier texture, boolean player, boolean preserveFixedFunction,
-            int packedLight, float effectTime, float overlayRed, float overlayGreen, float overlayBlue,
+    public EntityCapture beginEntity(Entity entity, Model model, Identifier texture, boolean player, int packedLight, float effectTime, float overlayRed, float overlayGreen, float overlayBlue,
             float overlayAlpha) {
         if (!this.isBatchActive() || model == null || texture == null || this.activeCapture != null) {
             return null;
         }
         EntityCapture capture = this.acquire();
-        capture.beginEntity(model, texture, player, preserveFixedFunction, packedLight, effectTime,
+        capture.beginEntity(model, texture, player, packedLight, effectTime,
                 overlayRed, overlayGreen, overlayBlue, overlayAlpha, this.idOf(entity)
         );
         return capture;
@@ -294,6 +296,10 @@ public final class EntityInstancing {
         GlStateManager.activeTexture(GLX.GL_TEXTURE0 + this.deferredTextureUnit);
         GlStateManager.bindTexture(texture);
         GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);
+    }
+
+    ModelViewDeferral modelViewDeferral() {
+        return this.modelViewDeferral;
     }
 
     EntityCapture activeCapture() {
