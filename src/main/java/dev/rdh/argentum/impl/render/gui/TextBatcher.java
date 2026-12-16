@@ -70,6 +70,9 @@ public final class TextBatcher {
     private int shade;
     private String scannedText;
     private boolean scannedCacheable;
+    private final Thread owner = Thread.currentThread();
+    private String lastWidthText;
+    private int lastWidth;
 
     private Identifier texture;
     private boolean drawing;
@@ -170,6 +173,7 @@ public final class TextBatcher {
     public void clearCaches() {
         this.generation++;
         this.widthCache.clear();
+        this.lastWidthText = null;
         this.shades.clear();
         this.asciiObfuscation = null;
         this.unicodeObfuscation = null;
@@ -189,9 +193,14 @@ public final class TextBatcher {
     public int stringWidth(String text, boolean unicode) {
         if (text == null) return 0;
 
-        boolean cache = Minecraft.getInstance().isOnSameThread();
+        boolean cache = Thread.currentThread() == this.owner;
+        if (cache && text == this.lastWidthText) return this.lastWidth;
         int cached = cache ? this.widthCache.getInt(text) : -1;
-        if (cached != -1) return cached;
+        if (cached != -1) {
+            this.lastWidthText = text;
+            this.lastWidth = cached;
+            return cached;
+        }
 
         float total = 0.0F;
         boolean bold = false;
@@ -211,6 +220,8 @@ public final class TextBatcher {
         if (cache) {
             this.widthCache.put(text, rounded);
             if (this.widthCache.size() > WIDTH_CACHE_SIZE) this.widthCache.clear();
+            this.lastWidthText = text;
+            this.lastWidth = rounded;
         }
         return rounded;
     }
