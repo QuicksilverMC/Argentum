@@ -25,6 +25,7 @@ import dev.rdh.argentum.impl.render.environment.WeatherRenderer;
 import dev.rdh.argentum.impl.render.environment.EndPortalRenderer;
 import dev.rdh.argentum.impl.render.terrain.fog.ArgentumFogService;
 
+import net.minecraft.block.entity.BeaconBlockEntity;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.SkullBlockEntity;
@@ -440,7 +441,10 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     protected void renderBlockEntityList(List<BlockEntity> list, boolean global, Float partialTicksBoxed) {
         float partialTicks = partialTicksBoxed;
         this.endPortalRenderer.begin(list);
-        for (var blockEntity : list) {
+        Viewport viewport = global && !this.isInShadowPass() ? this.currentViewport : null;
+        for (int i = 0; i < list.size(); i++) {
+            var blockEntity = list.get(i);
+            if (viewport != null && blockEntity instanceof BeaconBlockEntity && !isBeamVisible(blockEntity.getPos(), viewport)) continue;
             if (blockEntity instanceof SkullBlockEntity || blockEntity instanceof SignBlockEntity) this.bakeCandidates.add(blockEntity);
             try {
                 if (!this.endPortalRenderer.render(blockEntity, partialTicks)) {
@@ -455,5 +459,9 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
             }
         }
         this.endPortalRenderer.end();
+    }
+
+    private static boolean isBeamVisible(BlockPos pos, Viewport viewport) {
+        return viewport.isBoxVisible(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, 256, pos.getZ() + 1);
     }
 }
