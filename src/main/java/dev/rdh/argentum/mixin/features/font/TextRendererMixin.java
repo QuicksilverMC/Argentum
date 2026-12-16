@@ -82,6 +82,24 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     @Unique
     private final TextBatcher argentum$batcher = new TextBatcher();
 
+    @Unique
+    private boolean argentum$shadowPending;
+
+    @Unique
+    private boolean argentum$skipMainLayer;
+
+    @Unique
+    private int argentum$shadowColor;
+
+    @Unique
+    private float argentum$shadowAdvance;
+
+    @Unique
+    private int argentum$shadowEndStyle;
+
+    @Unique
+    private int argentum$shadowEndColor;
+
     @Override
     public TextBatcher argentum$getBatcher() {
         return this.argentum$batcher;
@@ -111,28 +129,48 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         this.argentum$batcher.clearCaches();
     }
 
-    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;drawLayer(Ljava/lang/String;FFIZ)I", ordinal = 0), cancellable = true)
-    private void argentum$drawShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        if (!shadow || text == null) return;
-        if (this.bidirectional) text = this.bidirectionalShaping(text);
+    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"))
+    private void argentum$prepareShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
+        this.argentum$skipMainLayer = false;
+        this.argentum$shadowPending = shadow && text != null;
         if ((color & 0xFC000000) == 0) color |= 0xFF000000;
-        int shade = this.argentum$batcher.shadowShade(text, color, this.colors, this.unicode);
-        if (shade == 0) return;
+        this.argentum$shadowColor = color;
+    }
 
-        GlStateManager.enableAlphaTest();
-        this.reset();
-        this.r = (color >> 16 & 0xFF) / 255.0F;
-        this.g = (color >> 8 & 0xFF) / 255.0F;
-        this.b = (color & 0xFF) / 255.0F;
-        this.a = (color >>> 24) / 255.0F;
-        GlStateManager.color4f(this.r, this.g, this.b, this.a);
-        this.argentum$batcher.setColor(this.r, this.g, this.b, this.a);
-        float advance = this.argentum$batcher.beginShadowed(text, shade, x, y, this.textureManager, this.colors, this.unicode);
-        this.x = x + advance;
-        this.y = y;
-        this.argentum$setStyle(this.argentum$batcher.endStyle());
-        if (this.argentum$batcher.endColor() != -1) this.color = this.argentum$batcher.endColor();
-        cir.setReturnValue(Math.max((int) (x + 1.0F + advance), (int) this.x));
+    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("RETURN"))
+    private void argentum$finishShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
+        this.argentum$shadowPending = false;
+        this.argentum$skipMainLayer = false;
+    }
+
+    @Unique
+    private boolean argentum$drawShadowedLayer(String text) {
+        this.argentum$shadowPending = false;
+        int color = this.argentum$shadowColor;
+        int shade = this.argentum$batcher.shadowShade(text, color, this.colors, this.unicode);
+        if (shade == 0) return false;
+
+        float red = (color >> 16 & 0xFF) / 255.0F;
+        float green = (color >> 8 & 0xFF) / 255.0F;
+        float blue = (color & 0xFF) / 255.0F;
+        float alpha = (color >>> 24) / 255.0F;
+        GlStateManager.color4f(red, green, blue, alpha);
+        this.argentum$batcher.setColor(red, green, blue, alpha);
+        float advance = this.argentum$batcher.beginShadowed(text, shade, this.x - 1.0F, this.y - 1.0F, this.textureManager,
+                this.colors, this.unicode);
+        this.argentum$shadowAdvance = advance;
+        this.argentum$shadowEndStyle = this.argentum$batcher.endStyle();
+        this.argentum$shadowEndColor = this.argentum$batcher.endColor();
+        this.argentum$skipMainLayer = true;
+        this.argentum$advanceShadowed();
+        return true;
+    }
+
+    @Unique
+    private void argentum$advanceShadowed() {
+        this.x += this.argentum$shadowAdvance;
+        this.argentum$setStyle(this.argentum$shadowEndStyle);
+        if (this.argentum$shadowEndColor != -1) this.color = this.argentum$shadowEndColor;
     }
 
     @Inject(method = "drawLayer(Ljava/lang/String;FFIZ)I", at = @At("HEAD"))
@@ -145,6 +183,17 @@ public abstract class TextRendererMixin implements TextRendererExtension {
 
     @Inject(method = "drawLayer(Ljava/lang/String;Z)V", at = @At("HEAD"), cancellable = true)
     private void argentum$beginLayer(String text, boolean shadow, CallbackInfo ci) {
+        if (shadow && this.argentum$shadowPending && this.argentum$drawShadowedLayer(text)) {
+            ci.cancel();
+            return;
+        }
+        if (!shadow && this.argentum$skipMainLayer) {
+            this.argentum$skipMainLayer = false;
+            this.argentum$advanceShadowed();
+            ci.cancel();
+            return;
+        }
+
         float advance = this.argentum$batcher.begin(text, shadow, this.argentum$style(), this.x, this.y, this.textureManager,
                 this.colors, this.unicode);
         if (!Float.isNaN(advance)) {
