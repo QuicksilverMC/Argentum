@@ -67,6 +67,9 @@ public final class TextBatcher {
     { this.widthCache.defaultReturnValue(-1); }
     private final Object2ObjectOpenHashMap<GeometryKey, Geometry> geometryCache = new Object2ObjectOpenHashMap<>(256);
     private long lookups;
+    private static final int KEPT_BATCHES = 4;
+    private static final int KEPT_BATCH_VERTICES = 64;
+    private final Map<Identifier, KeptBatch[]> keptBatches = new Object2ObjectOpenHashMap<>(4);
     private final GeometryKey lookupKey = new GeometryKey();
     private final Object2IntOpenHashMap<GeometryKey> shades = new Object2IntOpenHashMap<>(256);
     { this.shades.defaultReturnValue(-1); }
@@ -760,8 +763,46 @@ public final class TextBatcher {
 
             buffer.end();
             textureManager.bind(entry.getKey());
-            this.upload(buffer);
+            if (buffer.getVertexCount() < KEPT_BATCH_VERTICES) {
+                this.upload(buffer);
+                continue;
+            }
+            this.draw(this.keptBatch(entry.getKey(), buffer), FORMAT, 0.0F, 0.0F);
+            buffer.clear();
         }
+    }
+
+    private VertexBuffer keptBatch(Identifier texture, BufferBuilder buffer) {
+        IntBuffer vertices = buffer.getBuffer().asIntBuffer();
+        vertices.limit(buffer.getVertexCount() * FORMAT.getIntSize());
+        KeptBatch[] kept = this.keptBatches.computeIfAbsent(texture, _ -> new KeptBatch[KEPT_BATCHES]);
+        int oldest = 0;
+        for (int i = 0; i < kept.length; i++) {
+            KeptBatch batch = kept[i];
+            if (batch == null) {
+                oldest = i;
+                break;
+            }
+            if (batch.vertices.length == vertices.remaining() && IntBuffer.wrap(batch.vertices).equals(vertices)) {
+                batch.used = ++this.lookups;
+                return batch.buffer;
+            }
+            if (batch.used < kept[oldest].used) oldest = i;
+        }
+
+        KeptBatch batch = kept[oldest];
+        if (batch == null) batch = kept[oldest] = new KeptBatch();
+        batch.vertices = new int[vertices.remaining()];
+        vertices.get(batch.vertices);
+        batch.used = ++this.lookups;
+        batch.buffer.upload(this.uploadBuffer(batch.vertices));
+        return batch.buffer;
+    }
+
+    private static final class KeptBatch {
+        private final VertexBuffer buffer = new VertexBuffer(FORMAT);
+        private int[] vertices;
+        private long used;
     }
 
     private static final class GeometryKey {
