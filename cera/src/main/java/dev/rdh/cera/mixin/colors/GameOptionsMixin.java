@@ -15,6 +15,14 @@ public class GameOptionsMixin {
 
     @ModifyReturnValue(method = "getCloudRenderMode", at = @At("RETURN"))
     private int cera$cloudRenderMode(int original) {
+        var shaders = Minecraft.getInstance().cera$getShaderEngine();
+        if (original != 0 && shaders.isInitializedImpl() && shaders.state().clouds() != null) {
+            return switch (shaders.state().clouds()) {
+                case Off -> 0;
+                case Fast -> 1;
+                case Fancy -> 2;
+            };
+        }
         if (!Argentum.CONFIG.defaultClouds || this.viewDistance < 4) return original;
         return switch (Minecraft.getInstance().cera$getCustomColors().getCloudMode()) {
             case OFF -> 0;

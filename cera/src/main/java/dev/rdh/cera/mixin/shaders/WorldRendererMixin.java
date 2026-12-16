@@ -10,6 +10,7 @@ import com.ventooth.swansong.shader.MCRenderStage;
 import com.ventooth.swansong.shader.StateGraph.Node;
 import com.ventooth.swansong.shader.StateGraph.Stack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.render.vertex.Tesselator;
 import net.minecraft.client.render.world.WorldRenderer;
 import net.minecraft.util.math.Box;
 import org.spongepowered.asm.mixin.Mixin;
@@ -53,6 +54,26 @@ public abstract class WorldRendererMixin {
             Minecraft.getInstance().cera$getShaderEngine().graph().moveTo(Node.RenderSkyBasic);
         }
         original.call();
+    }
+
+    @WrapOperation(method = "renderSky(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;end()V", ordinal = 1), require = 1)
+    private void cera$sunEnabled(Tesselator tesselator, Operation<Void> original) {
+        cera$drawCelestial(tesselator, original, !cera$active() || Minecraft.getInstance().cera$getShaderEngine().state().sun());
+    }
+
+    @WrapOperation(method = "renderSky(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;end()V", ordinal = 2), require = 1)
+    private void cera$moonEnabled(Tesselator tesselator, Operation<Void> original) {
+        cera$drawCelestial(tesselator, original, !cera$active() || Minecraft.getInstance().cera$getShaderEngine().state().moon());
+    }
+
+    @Unique
+    private static void cera$drawCelestial(Tesselator tesselator, Operation<Void> original, boolean enabled) {
+        if (enabled) {
+            original.call(tesselator);
+        } else {
+            tesselator.getBuffer().end();
+            tesselator.getBuffer().clear();
+        }
     }
 
     @Inject(method = "renderSky(FI)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/world/WorldRenderer;useVbo:Z", ordinal = 0), require = 1)
