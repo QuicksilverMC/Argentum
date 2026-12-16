@@ -37,9 +37,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderWorld(FJ)V", at = @At("HEAD"), require = 1)
     private void cera$beginRenderWorld(CallbackInfo ci) {
         if (cera$active()) {
-            var engine = Minecraft.getInstance().cera$getShaderEngine();
-            engine.bindDefaultNormalsAndSpecular();
-            engine.beginRenderWorld();
+            Minecraft.getInstance().cera$getShaderEngine().beginRenderWorld();
         }
     }
 
@@ -124,9 +122,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "render(IFJ)V", slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderSnowAndRain(F)V")), at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/TextureManager;bind(Lnet/minecraft/resource/Identifier;)V", ordinal = 0), require = 1)
     private void cera$deferredPipeline(CallbackInfo ci) {
         if (cera$active()) {
-            var engine = Minecraft.getInstance().cera$getShaderEngine();
-            engine.runDeferredPipeline();
-            engine.bindDefaultNormalsAndSpecular();
+            Minecraft.getInstance().cera$getShaderEngine().runDeferredPipeline();
         }
     }
 

@@ -23,10 +23,8 @@ import net.minecraft.client.render.texture.DynamicTexture;
 import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
 
-import org.embeddedt.embeddium.api.util.ColorARGB;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 
 import static com.ventooth.swansong.shader.StateGraph.Node.*;
 
@@ -54,8 +52,6 @@ public final class CeraShaderEngine extends ShaderEngine<CeraShaderState> implem
             .edge(RenderChunk1, RenderClouds, RenderLast);
 
     private DynamicTexture whiteTexture;
-    private DynamicTexture defaultNormals;
-    private DynamicTexture defaultSpecular;
     private boolean drawingNameTag;
 
     public CeraShaderEngine() {
@@ -117,25 +113,6 @@ public final class CeraShaderEngine extends ShaderEngine<CeraShaderState> implem
             whiteTexture.upload();
         }
         GlStateManager.bindTexture(whiteTexture.getGlId());
-    }
-
-    public void bindDefaultNormalsAndSpecular() {
-        if (defaultNormals == null) {
-            defaultNormals = solidTexture(ColorARGB.pack(0xFF, 0x7F, 0x7F));
-            defaultSpecular = solidTexture(0);
-        }
-        GlStateManager.activeTexture(GL13.GL_TEXTURE2);
-        GlStateManager.bindTexture(defaultNormals.getGlId());
-        GlStateManager.activeTexture(GL13.GL_TEXTURE3);
-        GlStateManager.bindTexture(defaultSpecular.getGlId());
-        GlStateManager.activeTexture(GL13.GL_TEXTURE0);
-    }
-
-    private static DynamicTexture solidTexture(int argb) {
-        var texture = new DynamicTexture(1, 1);
-        texture.getPixels()[0] = argb;
-        texture.upload();
-        return texture;
     }
 
     public void nextEntity(Entity entity) {
