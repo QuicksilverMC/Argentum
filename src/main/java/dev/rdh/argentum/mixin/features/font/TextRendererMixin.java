@@ -76,9 +76,6 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     @Shadow
     private float a;
 
-    @Shadow
-    protected abstract void reset();
-
     @Unique
     private final TextBatcher argentum$batcher = new TextBatcher();
 
