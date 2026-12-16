@@ -18,7 +18,7 @@ import java.nio.IntBuffer;
 
 @Mixin(value = NameTagBatch.class, remap = false)
 abstract class NameTagBatchMixin {
-    @ModifyExpressionValue(method = "text*", at = @At(value = "INVOKE", target = "Ldev/rdh/argentum/impl/render/entity/NameTagInstancing;available()Z"))
+    @ModifyExpressionValue(method = "canInstance", at = @At(value = "INVOKE", target = "Ldev/rdh/argentum/impl/render/entity/NameTagInstancing;available()Z"))
     private boolean cera$noInstancingUnderShaders(boolean available) {
         return available && !Minecraft.getInstance().cera$getShaderEngine().isInitializedImpl();
     }

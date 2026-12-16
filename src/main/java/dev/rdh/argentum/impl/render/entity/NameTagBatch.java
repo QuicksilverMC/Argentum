@@ -1,9 +1,12 @@
 package dev.rdh.argentum.impl.render.entity;
 
 import dev.rdh.argentum.impl.Argentum;
+import dev.rdh.argentum.impl.render.gui.font.FontSet;
 import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
 import dev.rdh.argentum.mixin.features.model.BufferBuilderAccessor;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.render.TextRenderer;
 import net.minecraft.client.render.platform.GLX;
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.texture.Texture;
@@ -50,6 +53,10 @@ public final class NameTagBatch {
     private final List<Pass> passes = new ArrayList<>();
     private final BufferUploader uploader = new BufferUploader();
     private final NameTagInstancing instancing = new NameTagInstancing();
+    private static final int BACKGROUNDS = 512;
+    private final Object2ObjectOpenHashMap<BackgroundKey, CachedQuads> backgrounds = new Object2ObjectOpenHashMap<>();
+    private final BackgroundKey backgroundKey = new BackgroundKey();
+    private int[] backgroundText = new int[16 * TEXT_STRIDE];
     private Matrix4fc camera;
     private boolean active;
     private int depth;
@@ -332,7 +339,7 @@ public final class NameTagBatch {
     }
 
     public void text(Identifier location, int[] vertices, int length, float x, float y, int alpha, CachedQuads cached) {
-        if (location != null && this.instancing.available()) {
+        if (location != null && this.canInstance()) {
             Pass pass = this.pass(this.texture(location));
             if (pass.instanceable()) {
                 int base = this.instancing.quads(cached, vertices, length);
@@ -363,11 +370,81 @@ public final class NameTagBatch {
         }
 
         buffer.end();
-        if (buffer.getVertexCount() >= 4) {
+        if (buffer.getVertexCount() >= 4 && (textured || !this.background(buffer))) {
             this.quads(this.pass(textured ? GlStateManager.TEXTURES[0].texture : 0), buffer, textured);
         }
         buffer.clear();
         return true;
+    }
+
+    private boolean canInstance() {
+        return this.instancing.available();
+    }
+
+    private boolean background(BufferBuilder buffer) {
+        if (!this.canInstance()) return false;
+        int count = buffer.getVertexCount();
+        if (count % 4 != 0) return false;
+        int length = count * DECORATION_STRIDE;
+        if (this.source.length < length) this.source = new int[length];
+        ((BufferBuilderAccessor) buffer).argentum$getIntBuffer().get(0, this.source, 0, length);
+        int alpha = -1;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int from = vertex * DECORATION_STRIDE;
+            int vertexAlpha = this.source[from + 3] >>> ALPHA_SHIFT & 0xFF;
+            if (Float.intBitsToFloat(this.source[from + 2]) != 0.0F || alpha != -1 && vertexAlpha != alpha) return false;
+            alpha = vertexAlpha;
+        }
+
+        CachedQuads cached = this.backgrounds.get(this.backgroundKey.set(this.source, length));
+        if (cached == null) {
+            if (this.backgrounds.size() == BACKGROUNDS) this.backgrounds.clear();
+            cached = new CachedQuads();
+            this.backgrounds.put(new BackgroundKey().set(Arrays.copyOf(this.source, length), length), cached);
+        }
+
+        TextRenderer textRenderer = Minecraft.getInstance().textRenderer;
+        Identifier white = textRenderer.argentum$getBatcher().fonts().whitePage(null, textRenderer.getUnicode());
+        int uv = Float.floatToRawIntBits(FontSet.whiteUv());
+        int[] text = this.backgroundText.length < count * TEXT_STRIDE ? this.backgroundText = new int[count * TEXT_STRIDE] : this.backgroundText;
+        for (int vertex = 0; vertex < count; vertex++) {
+            int from = vertex * DECORATION_STRIDE;
+            int to = vertex * TEXT_STRIDE;
+            text[to] = this.source[from];
+            text[to + 1] = this.source[from + 1];
+            text[to + 2] = this.source[from + 2];
+            text[to + 3] = uv;
+            text[to + 4] = uv;
+            text[to + 5] = this.source[from + 3];
+        }
+        this.text(white, text, count * TEXT_STRIDE, 0.0F, 0.0F, alpha, cached);
+        return true;
+    }
+
+    private static final class BackgroundKey {
+        private int[] vertices;
+        private int length;
+        private int hash;
+
+        private BackgroundKey set(int[] vertices, int length) {
+            this.vertices = vertices;
+            this.length = length;
+            int hash = length;
+            for (int i = 0; i < length; i++) hash = 31 * hash + vertices[i];
+            this.hash = hash;
+            return this;
+        }
+
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof BackgroundKey key && key.length == this.length
+                    && Arrays.equals(key.vertices, 0, key.length, this.vertices, 0, this.length);
+        }
+
+        @Override
+        public int hashCode() {
+            return this.hash;
+        }
     }
 
     public void flush() {
