@@ -137,7 +137,7 @@ public final class LightMaps implements ResourceReloadListener {
             bright = 1.0F - bright * bright * bright * bright;
             value = gamma * bright + (1.0F - gamma) * value;
         }
-        return ColorU8.normalizedFloatToByte(value);
+        return ColorU8.normalizedFloatToByte(Math.min(value, 1.0F));
     }
 
     private static Int2ObjectMap<Pack> load(ResourceManager resources) {
