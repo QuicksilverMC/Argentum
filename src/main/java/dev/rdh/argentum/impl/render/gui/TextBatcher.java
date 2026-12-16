@@ -68,6 +68,8 @@ public final class TextBatcher {
     private final Object2IntOpenHashMap<GeometryKey> shades = new Object2IntOpenHashMap<>(256);
     { this.shades.defaultReturnValue(-1); }
     private int shade;
+    private String scannedText;
+    private boolean scannedCacheable;
 
     private Identifier texture;
     private boolean drawing;
@@ -223,7 +225,7 @@ public final class TextBatcher {
     public boolean shouldFlushBeforeImmediate(String text) {
         return this.elementBatchDepth > 0 && this.beforeImmediateText != null
                 && text != null && !text.isEmpty()
-                && (!Argentum.CONFIG.fontBatching || !cacheable(text));
+                && (!Argentum.CONFIG.fontBatching || !this.cacheable(text));
     }
 
     public void runBeforeImmediateText() {
@@ -317,16 +319,20 @@ public final class TextBatcher {
             this.nameTags = null;
         }
 
-        if (!batching || !cacheable(text) || (style & OBFUSCATED) != 0) {
+        if (!batching || (style & OBFUSCATED) != 0) {
             this.flushElementBatch(textureManager);
             return this.draw(text, shadow, style, x, y, textureManager, colors, unicode);
         }
-        this.appendable = this.elementBatchDepth > 0 || this.nameTags != null;
 
         GeometryKey key = this.lookupKey.set(text, shadow, style,
                 Float.floatToIntBits(this.red), Float.floatToIntBits(this.green), Float.floatToIntBits(this.blue), this.shade
         );
         Geometry geometry = this.geometryCache.getAndMoveToLast(key);
+        if (geometry == null && !this.cacheable(text)) {
+            this.flushElementBatch(textureManager);
+            return this.draw(text, shadow, style, x, y, textureManager, colors, unicode);
+        }
+        this.appendable = this.elementBatchDepth > 0 || this.nameTags != null;
         if (geometry != null) {
             int alpha = this.alphaByte();
             for (Segment segment : geometry.segments()) {
@@ -618,7 +624,15 @@ public final class TextBatcher {
         return false;
     }
 
-    private static boolean cacheable(String text) {
+    private boolean cacheable(String text) {
+        if (text != this.scannedText) {
+            this.scannedText = text;
+            this.scannedCacheable = scanCacheable(text);
+        }
+        return this.scannedCacheable;
+    }
+
+    private static boolean scanCacheable(String text) {
         if (text.isEmpty()) return false;
 
         for (int i = 0; i < text.length(); i++) {
