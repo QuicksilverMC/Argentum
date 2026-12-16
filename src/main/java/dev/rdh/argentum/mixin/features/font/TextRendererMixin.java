@@ -101,13 +101,9 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         return this.argentum$batcher.stringWidth(text, this.unicode);
     }
 
-    /**
-     * @author rdh
-     * @reason use faster calculation
-     */
-    @Overwrite
-    public int getWidth(char chr) {
-        return Math.round(this.argentum$batcher.charWidth(chr, this.unicode));
+    @Inject(method = "getWidth(C)I", at = @At("HEAD"), cancellable = true)
+    private void argentum$charWidth(char chr, CallbackInfoReturnable<Integer> cir) {
+        cir.setReturnValue(Math.round(this.argentum$batcher.charWidth(chr, this.unicode)));
     }
 
     @Inject(method = {"reload", "setUnicode"}, at = @At("RETURN"))
