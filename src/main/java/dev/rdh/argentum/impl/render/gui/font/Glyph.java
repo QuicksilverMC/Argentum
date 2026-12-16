@@ -36,6 +36,13 @@ public final class Glyph {
 
     private GlyphInfo info;
     private GlyphInfo unicodeInfo;
+    final Shadowed[] shadowed = new Shadowed[Shadowed.SHADES];
+
+    public record Shadowed(Identifier page, float u0, float v0, float u1, float v1) {
+        public static final int FIRST_SHADE = 62;
+        static final int SHADES = 4;
+        static final Shadowed NONE = new Shadowed(null, 0.0F, 0.0F, 0.0F, 0.0F);
+    }
 
     Glyph(float advance, float width, float top, float height, float oversample, boolean unicodePage,
             Sheet sheet, int srcX, int srcY, int srcWidth, int srcHeight) {

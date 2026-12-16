@@ -33,19 +33,11 @@ final class GlyphAtlas {
         int height = glyph.srcHeight * scale;
         if (width >= SIZE || height >= SIZE) return;
 
-        if (this.pages.isEmpty()) this.addPage();
-        if (this.x + width > SIZE) this.newRow();
-        if (this.y + height > SIZE) {
-            this.addPage();
-            if (this.x + width > SIZE) this.newRow();
-        }
-
         int[] texels = new int[width * height];
         for (int row = 0; row < height; row++) {
             System.arraycopy(sheet.pixels, (glyph.srcY * scale + row) * sheet.width + glyph.srcX * scale, texels, row * width, width);
         }
-        Page page = this.pages.get(this.pages.size() - 1);
-        page.upload(texels, width, height, this.x, this.y);
+        Page page = this.place(texels, width, height);
 
         glyph.page = page.id;
         glyph.u0 = this.x / (float) SIZE;
@@ -53,6 +45,61 @@ final class GlyphAtlas {
         glyph.u1 = (this.x + (glyph.width - 0.01F) * glyph.oversample * scale) / SIZE;
         glyph.v1 = (this.y + (glyph.height - 0.01F) * glyph.oversample * scale) / SIZE;
 
+        this.advance(width, height);
+    }
+
+    // the glyph over its shadow, one unit down and right, at gray `shade`: tinted by the text color that gives
+    // the shadow color too, so a shadowed glyph is one quad
+    Glyph.Shadowed bakeShadowed(Glyph glyph, int shade) {
+        Glyph.Sheet sheet = glyph.sheet;
+        if (!sheet.load()) return Glyph.Shadowed.NONE;
+        int scale = sheet.scale;
+        float unit = glyph.oversample * scale;
+        int offset = Math.round(unit);
+        int srcWidth = glyph.srcWidth * scale;
+        int srcHeight = glyph.srcHeight * scale;
+        int width = srcWidth + offset;
+        int height = srcHeight + offset;
+        if (offset != unit || width >= SIZE || height >= SIZE) return Glyph.Shadowed.NONE;
+
+        int shadow = 0xFF000000 | shade << 16 | shade << 8 | shade;
+        int[] texels = new int[width * height];
+        for (int row = 0; row < srcHeight; row++) {
+            for (int column = 0; column < srcWidth; column++) {
+                int texel = sheet.pixels[(glyph.srcY * scale + row) * sheet.width + glyph.srcX * scale + column];
+                int alpha = texel >>> 24;
+                if (alpha == 0) continue;
+                if (alpha != 0xFF || (texel & 0xFFFFFF) != 0xFFFFFF) return Glyph.Shadowed.NONE;
+                int under = (row + offset) * width + column + offset;
+                if (texels[under] == 0) texels[under] = shadow;
+            }
+        }
+        for (int row = 0; row < srcHeight; row++) {
+            for (int column = 0; column < srcWidth; column++) {
+                int texel = sheet.pixels[(glyph.srcY * scale + row) * sheet.width + glyph.srcX * scale + column];
+                if (texel >>> 24 != 0) texels[row * width + column] = texel;
+            }
+        }
+        Page page = this.place(texels, width, height);
+        Glyph.Shadowed shadowed = new Glyph.Shadowed(page.id, this.x / (float) SIZE, this.y / (float) SIZE,
+                (this.x + (glyph.width + 1.0F - 0.01F) * unit) / SIZE, (this.y + (glyph.height + 1.0F - 0.01F) * unit) / SIZE);
+        this.advance(width, height);
+        return shadowed;
+    }
+
+    private Page place(int[] texels, int width, int height) {
+        if (this.pages.isEmpty()) this.addPage();
+        if (this.x + width > SIZE) this.newRow();
+        if (this.y + height > SIZE) {
+            this.addPage();
+            if (this.x + width > SIZE) this.newRow();
+        }
+        Page page = this.pages.get(this.pages.size() - 1);
+        page.upload(texels, width, height, this.x, this.y);
+        return page;
+    }
+
+    private void advance(int width, int height) {
         this.x += width;
         this.rowHeight = Math.max(this.rowHeight, height);
     }

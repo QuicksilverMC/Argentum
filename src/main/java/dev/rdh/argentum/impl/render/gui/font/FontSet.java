@@ -18,6 +18,7 @@ import net.minecraft.client.resource.manager.ResourceManager;
 import net.minecraft.resource.Identifier;
 
 import org.apache.commons.io.IOUtils;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -67,6 +68,13 @@ public final class FontSet {
     public Identifier bake(Glyph glyph) {
         if (glyph.page == null) this.atlas.bake(glyph);
         return glyph.page;
+    }
+
+    public Glyph.@Nullable Shadowed bakeShadowed(Glyph glyph, int shade) {
+        int slot = shade - Glyph.Shadowed.FIRST_SHADE;
+        Glyph.Shadowed shadowed = glyph.shadowed[slot];
+        if (shadowed == null) shadowed = glyph.shadowed[slot] = this.atlas.bakeShadowed(glyph, shade);
+        return shadowed == Glyph.Shadowed.NONE ? null : shadowed;
     }
 
     public Identifier whitePage(Identifier current, boolean unicode) {

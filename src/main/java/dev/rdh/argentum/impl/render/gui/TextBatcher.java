@@ -65,6 +65,9 @@ public final class TextBatcher {
     { this.widthCache.defaultReturnValue(-1); }
     private final Object2ObjectLinkedOpenHashMap<GeometryKey, Geometry> geometryCache = new Object2ObjectLinkedOpenHashMap<>(256);
     private final GeometryKey lookupKey = new GeometryKey();
+    private final Object2IntOpenHashMap<GeometryKey> shades = new Object2IntOpenHashMap<>(256);
+    { this.shades.defaultReturnValue(-1); }
+    private int shade;
 
     private Identifier texture;
     private boolean drawing;
@@ -165,6 +168,7 @@ public final class TextBatcher {
     public void clearCaches() {
         this.generation++;
         this.widthCache.clear();
+        this.shades.clear();
         this.asciiObfuscation = null;
         this.unicodeObfuscation = null;
         this.fonts.reset();
@@ -226,6 +230,78 @@ public final class TextBatcher {
         this.beforeImmediateText.run();
     }
 
+    // the gray a shadowed string's glyphs can carry their shadow at, or 0 when it must be drawn as two layers
+    public int shadowShade(String text, int color, int[] colors, boolean unicode) {
+        if (this.vanilla || unicode || !Argentum.CONFIG.fontBatching || color >>> 24 != 0xFF || text.isEmpty()) return 0;
+
+        GeometryKey key = this.lookupKey.set(text, true, -1, color, 0, 0, 0);
+        int cached = this.shades.getInt(key);
+        if (cached != -1) return cached;
+
+        int shade = this.findShade(text, color, colors);
+        this.shades.put(new GeometryKey(key), shade);
+        if (this.shades.size() > WIDTH_CACHE_SIZE) this.shades.clear();
+        return shade;
+    }
+
+    private int findShade(String text, int color, int[] colors) {
+        IntArrayList pairs = new IntArrayList(4);
+        pairs.add(color & 0xFFFFFF);
+        pairs.add((color & 0xFCFCFC) >> 2);
+        List<Glyph> glyphs = new ObjectArrayList<>(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char character = text.charAt(i);
+            if (character == SECTION && i + 1 < text.length()) {
+                int code = FORMATTING.indexOf(Character.toLowerCase(text.charAt(++i)));
+                if (code >= 16 && code < 21) return 0;
+                if (code < 16) {
+                    int index = code < 0 ? 15 : code;
+                    pairs.add(colors[index] & 0xFFFFFF);
+                    pairs.add(colors[index + 16] & 0xFFFFFF);
+                }
+                continue;
+            }
+            int codepoint = text.codePointAt(i);
+            i += Character.charCount(codepoint) - 1;
+            Glyph glyph = this.fonts.glyph(codepoint, false);
+            if (!glyph.visible()) continue;
+            if (glyph.unicodePage) return 0;
+            glyphs.add(glyph);
+        }
+
+        shades:
+        for (int shade = Glyph.Shadowed.FIRST_SHADE; shade < Glyph.Shadowed.FIRST_SHADE + 4; shade++) {
+            for (int i = 0; i < pairs.size(); i += 2) {
+                if (!tints(shade, pairs.getInt(i), pairs.getInt(i + 1))) continue shades;
+            }
+            for (Glyph glyph : glyphs) {
+                if (this.fonts.bakeShadowed(glyph, shade) == null) return 0;
+            }
+            return shade;
+        }
+        return 0;
+    }
+
+    // whether a texel of gray `shade` tinted by `main` comes out as `shadow` in every channel
+    private static boolean tints(int shade, int main, int shadow) {
+        for (int shift = 0; shift < 24; shift += 8) {
+            double tinted = shade * (main >> shift & 0xFF) / 255.0;
+            long rounded = Math.round(tinted);
+            if (rounded != (shadow >> shift & 0xFF) || Math.abs(tinted - rounded) > 0.45) return false;
+        }
+        return true;
+    }
+
+    public float beginShadowed(String text, int shade, float x, float y, TextureManager textureManager,
+            int[] colors, boolean unicode) {
+        this.shade = shade;
+        try {
+            return this.begin(text, false, 0, x, y, textureManager, colors, unicode);
+        } finally {
+            this.shade = 0;
+        }
+    }
+
     public float begin(String text, boolean shadow, int style, float x, float y, TextureManager textureManager,
             int[] colors, boolean unicode) {
         if (text.isEmpty()) return 0.0F;
@@ -248,7 +324,7 @@ public final class TextBatcher {
         this.appendable = this.elementBatchDepth > 0 || this.nameTags != null;
 
         GeometryKey key = this.lookupKey.set(text, shadow, style,
-                Float.floatToIntBits(this.red), Float.floatToIntBits(this.green), Float.floatToIntBits(this.blue)
+                Float.floatToIntBits(this.red), Float.floatToIntBits(this.green), Float.floatToIntBits(this.blue), this.shade
         );
         Geometry geometry = this.geometryCache.getAndMoveToLast(key);
         if (geometry != null) {
@@ -363,6 +439,18 @@ public final class TextBatcher {
     }
 
     private void glyph(Glyph glyph, float x, float y, boolean italic, TextureManager textureManager) {
+        if (this.shade != 0) {
+            Glyph.Shadowed shadowed = this.fonts.bakeShadowed(glyph, this.shade);
+            this.useTexture(textureManager, shadowed.page());
+            float top = y + glyph.top;
+            this.quad(
+                    x, top, shadowed.u0(), shadowed.v0(),
+                    x, top + glyph.height + 1.0F - 0.01F, shadowed.u0(), shadowed.v1(),
+                    x + glyph.width + 1.0F - 0.01F, top, shadowed.u1(), shadowed.v0(),
+                    x + glyph.width + 1.0F - 0.01F, top + glyph.height + 1.0F - 0.01F, shadowed.u1(), shadowed.v1()
+            );
+            return;
+        }
         Identifier page = this.fonts.bake(glyph);
         if (page == null) return;
 
@@ -638,21 +726,23 @@ public final class TextBatcher {
         private int red;
         private int green;
         private int blue;
+        private int shade;
 
         private GeometryKey() {
         }
 
         private GeometryKey(GeometryKey key) {
-            this.set(key.text, key.shadow, key.style, key.red, key.green, key.blue);
+            this.set(key.text, key.shadow, key.style, key.red, key.green, key.blue, key.shade);
         }
 
-        private GeometryKey set(String text, boolean shadow, int style, int red, int green, int blue) {
+        private GeometryKey set(String text, boolean shadow, int style, int red, int green, int blue, int shade) {
             this.text = text;
             this.shadow = shadow;
             this.style = style;
             this.red = red;
             this.green = green;
             this.blue = blue;
+            this.shade = shade;
             return this;
         }
 
@@ -665,6 +755,7 @@ public final class TextBatcher {
                     && this.red == key.red
                     && this.green == key.green
                     && this.blue == key.blue
+                    && this.shade == key.shade
                     && this.text.equals(key.text);
         }
 
@@ -675,7 +766,8 @@ public final class TextBatcher {
             hash = 31 * hash + this.style;
             hash = 31 * hash + this.red;
             hash = 31 * hash + this.green;
-            return 31 * hash + this.blue;
+            hash = 31 * hash + this.blue;
+            return 31 * hash + this.shade;
         }
     }
 
