@@ -19,6 +19,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteOrder;
@@ -59,6 +60,25 @@ public final class NameTagBatch {
     private float lightU = 240.0F;
     private float lightV = 240.0F;
 
+    // while a tag is captured, its gl state and matrix calls will only reach glsm's cache and the mirrored stack
+    // this only flushes and texture unit changes load them into gl, so a mod drawing raw gl inside a tag will break
+    private boolean deferring;
+    private boolean loaded;
+    private boolean underflowed;
+    private int[] deferredCaps = new int[8];
+    private boolean[] capsBefore = new boolean[8];
+    private boolean[] capsAfter = new boolean[8];
+    private int deferredCapCount;
+    private boolean maskDeferred;
+    private boolean maskBefore;
+    private boolean maskAfter;
+    private final float[] colorBefore = new float[4];
+    private boolean normalDeferred;
+    private float normalX;
+    private float normalY;
+    private float normalZ;
+    private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
+
     public static NameTagBatch active() {
         ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
         NameTagBatch batch = renderer == null ? null : renderer.getNameTagBatch();
@@ -94,6 +114,8 @@ public final class NameTagBatch {
         this.passCount = 0;
         this.depth = 0;
         this.active = false;
+        this.deferring = false;
+        this.loaded = false;
     }
 
     public void enter() {
@@ -102,11 +124,109 @@ public final class NameTagBatch {
             this.pushes = 0;
             this.matrixMode = GL11.GL_MODELVIEW;
             this.lost = false;
+            this.deferring = true;
+            this.loaded = false;
+            this.underflowed = false;
+            this.deferredCapCount = 0;
+            this.maskDeferred = false;
+            this.normalDeferred = false;
+            GlStateManager.Color color = GlStateManager.COLOR;
+            this.colorBefore[0] = color.r;
+            this.colorBefore[1] = color.g;
+            this.colorBefore[2] = color.b;
+            this.colorBefore[3] = color.a;
         }
     }
 
     public void exit() {
-        this.depth--;
+        if (--this.depth > 0) return;
+        if (this.deferring) this.applyDeferred();
+        this.deferring = false;
+        if (this.loaded && !this.underflowed) this.inModelView(GL11::glPopMatrix);
+        this.loaded = false;
+    }
+
+    public boolean defers() {
+        return this.depth > 0 && this.deferring;
+    }
+
+    public void deferCap(int cap, boolean enabled) {
+        for (int i = 0; i < this.deferredCapCount; i++) {
+            if (this.deferredCaps[i] == cap) {
+                this.capsAfter[i] = enabled;
+                return;
+            }
+        }
+        if (this.deferredCapCount == this.deferredCaps.length) {
+            this.deferredCaps = Arrays.copyOf(this.deferredCaps, this.deferredCapCount * 2);
+            this.capsBefore = Arrays.copyOf(this.capsBefore, this.deferredCapCount * 2);
+            this.capsAfter = Arrays.copyOf(this.capsAfter, this.deferredCapCount * 2);
+        }
+        this.deferredCaps[this.deferredCapCount] = cap;
+        this.capsBefore[this.deferredCapCount] = !enabled;
+        this.capsAfter[this.deferredCapCount++] = enabled;
+    }
+
+    public void deferDepthMask(boolean mask) {
+        if (!this.maskDeferred) this.maskBefore = !mask;
+        this.maskDeferred = true;
+        this.maskAfter = mask;
+    }
+
+    public void deferNormal(float x, float y, float z) {
+        this.normalDeferred = true;
+        this.normalX = x;
+        this.normalY = y;
+        this.normalZ = z;
+    }
+
+    // GL takes the tag's state and matrix, for a draw the batch can't capture
+    public void load() {
+        if (this.depth == 0) return;
+        if (this.deferring) {
+            this.applyDeferred();
+            this.deferring = false;
+        }
+        if (!this.loaded) {
+            this.inModelView(() -> {
+                GL11.glPushMatrix();
+                this.loadMatrix();
+            });
+            this.loaded = true;
+        }
+    }
+
+    private void applyDeferred() {
+        for (int i = 0; i < this.deferredCapCount; i++) {
+            if (this.capsBefore[i] == this.capsAfter[i]) continue;
+            if (this.capsAfter[i]) GL11.glEnable(this.deferredCaps[i]);
+            else GL11.glDisable(this.deferredCaps[i]);
+        }
+        this.deferredCapCount = 0;
+        if (this.maskDeferred && this.maskBefore != this.maskAfter) GL11.glDepthMask(this.maskAfter);
+        this.maskDeferred = false;
+        GlStateManager.Color color = GlStateManager.COLOR;
+        if (color.r != this.colorBefore[0] || color.g != this.colorBefore[1] || color.b != this.colorBefore[2] || color.a != this.colorBefore[3]) {
+            GL11.glColor4f(color.r, color.g, color.b, color.a);
+        }
+        if (this.normalDeferred) GL11.glNormal3f(this.normalX, this.normalY, this.normalZ);
+        this.normalDeferred = false;
+    }
+
+    private void inModelView(Runnable action) {
+        if (this.matrixMode != GL11.GL_MODELVIEW) GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        action.run();
+        if (this.matrixMode != GL11.GL_MODELVIEW) GL11.glMatrixMode(this.matrixMode);
+    }
+
+    private void loadMatrix() {
+        GL11.glLoadMatrix(this.matrices.get(this.matrixBuffer));
+    }
+
+    // after a mirrored change: whether GL's own call can be skipped
+    private boolean mirrored() {
+        if (this.loaded) this.loadMatrix();
+        return true;
     }
 
     public void setLight(float u, float v) {
@@ -118,47 +238,61 @@ public final class NameTagBatch {
         this.matrixMode = mode;
     }
 
-    public void pushMatrix() {
-        if (!this.tracks()) return;
+    // these return whether GL's own call can be skipped: the mirrored stack holds the tag's matrix
+    public boolean pushMatrix() {
+        if (!this.tracks()) return false;
         if (this.pushes == STACK_SIZE - 1) {
+            this.load();
             this.lost = true;
-            return;
+            return false;
         }
         this.matrices.pushMatrix();
         this.pushes++;
+        return true;
     }
 
-    public void popMatrix() {
-        if (!this.tracks()) return;
+    public boolean popMatrix() {
+        if (!this.tracks()) return false;
         if (this.pushes == 0) {
+            this.load();
             this.lost = true;
-            return;
+            this.underflowed = true;
+            return false;
         }
         this.matrices.popMatrix();
         this.pushes--;
+        return this.mirrored();
     }
 
-    public void loadIdentity() {
-        if (this.tracks()) this.matrices.identity();
+    public boolean loadIdentity() {
+        if (!this.tracks()) return false;
+        this.matrices.identity();
+        return this.mirrored();
     }
 
-    public void translate(float x, float y, float z) {
-        if (this.tracks()) this.matrices.translate(x, y, z);
+    public boolean translate(float x, float y, float z) {
+        if (!this.tracks()) return false;
+        this.matrices.translate(x, y, z);
+        return this.mirrored();
     }
 
-    public void rotate(float angle, float x, float y, float z) {
+    public boolean rotate(float angle, float x, float y, float z) {
+        if (!this.tracks()) return false;
         float length = (float)Math.sqrt(x * x + y * y + z * z);
-        if (this.tracks() && length != 0.0F) {
-            this.matrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
-        }
+        if (length != 0.0F) this.matrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
+        return this.mirrored();
     }
 
-    public void scale(float x, float y, float z) {
-        if (this.tracks()) this.matrices.scale(x, y, z);
+    public boolean scale(float x, float y, float z) {
+        if (!this.tracks()) return false;
+        this.matrices.scale(x, y, z);
+        return this.mirrored();
     }
 
-    public void multiply(FloatBuffer matrix) {
-        if (this.tracks()) this.matrices.mul(this.multiplied.set(matrix));
+    public boolean multiply(FloatBuffer matrix) {
+        if (!this.tracks()) return false;
+        this.matrices.mul(this.multiplied.set(matrix));
+        return this.mirrored();
     }
 
     public boolean canCaptureText() {
@@ -237,6 +371,7 @@ public final class NameTagBatch {
     }
 
     public void flush() {
+        this.load();
         if (this.passCount == 0) return;
 
         GlStateManager.Depth depth = GlStateManager.DEPTH;
