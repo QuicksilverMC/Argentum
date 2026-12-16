@@ -336,9 +336,9 @@ public final class NameTagBatch {
             Pass pass = this.pass(this.texture(location));
             if (pass.instanceable()) {
                 int base = this.instancing.quads(cached, vertices, length);
-                int tag = base < 0 ? -1 : this.instancing.tag(this.matrices, x, y, (int)this.lightU & 0xFFFF, (int)this.lightV & 0xFFFF, alpha);
+                int tag = base < 0 ? -1 : this.instancing.tag(this.matrices, x, y, (int)this.lightU & 0xFFFF, (int)this.lightV & 0xFFFF);
                 if (tag >= 0) {
-                    pass.refs(base, length / TEXT_STRIDE / 4, tag);
+                    pass.refs(base, length / TEXT_STRIDE / 4, tag, alpha);
                     return;
                 }
             }
@@ -589,11 +589,11 @@ public final class NameTagBatch {
             return !this.alphaTest || this.alphaFunc == GL11.GL_GREATER;
         }
 
-        private void refs(int base, int quads, int tag) {
+        private void refs(int base, int quads, int tag, int alpha) {
             if (this.refs.length < (this.refCount + quads) * 2) {
                 this.refs = Arrays.copyOf(this.refs, Math.max(this.refs.length * 2, (this.refCount + quads) * 2));
             }
-            int tagBits = Float.floatToRawIntBits(tag);
+            int tagBits = Float.floatToRawIntBits(tag + alpha / 256.0F);
             for (int quad = 0; quad < quads; quad++) {
                 int offset = (this.refCount + quad) * 2;
                 this.refs[offset] = Float.floatToRawIntBits(base + quad);

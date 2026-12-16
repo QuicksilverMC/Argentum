@@ -3,7 +3,7 @@
 #import <sodium:include/fog.glsl>
 
 attribute float aCorner;
-// cached quad index, tag index
+// cached quad index, tag index + alpha / 256
 attribute vec2 aRef;
 
 uniform sampler2D uQuads;
@@ -29,9 +29,11 @@ void main() {
     vec4 vertex = fetch(uQuads, quadColumn + aCorner, quadRow, uTexelSizes.xy);
     vec4 color = fetch(uQuads, quadColumn + 4.0, quadRow, uTexelSizes.xy);
 
-    // tag is three texels: eye-space rows of its 2d transform with the light coordinates and alpha in w
-    float tagRow = floor(aRef.y / 1024.0);
-    float tagColumn = (aRef.y - tagRow * 1024.0) * 3.0;
+    // tag is three texels: eye-space rows of its 2d transform with the light coordinates in w
+    float tag = floor(aRef.y);
+    float alpha = (aRef.y - tag) * (256.0 / 255.0);
+    float tagRow = floor(tag / 1024.0);
+    float tagColumn = (tag - tagRow * 1024.0) * 3.0;
     vec4 row0 = fetch(uTags, tagColumn, tagRow, uTexelSizes.zw);
     vec4 row1 = fetch(uTags, tagColumn + 1.0, tagRow, uTexelSizes.zw);
     vec4 row2 = fetch(uTags, tagColumn + 2.0, tagRow, uTexelSizes.zw);
@@ -42,7 +44,7 @@ void main() {
     gl_Position = gl_ProjectionMatrix * eyePosition;
     vTexCoord = (gl_TextureMatrix[0] * vec4(vertex.zw, 0.0, 1.0)).xy;
     vLightCoord = (gl_TextureMatrix[1] * vec4(row0.w, row1.w, 0.0, 1.0)).xy;
-    vColor = vec4(color.rgb, row2.w);
+    vColor = vec4(color.rgb, alpha);
 #ifdef USE_FOG
     vFogDistance = getFragDistance(u_FogShape, eyePosition.xyz);
 #endif

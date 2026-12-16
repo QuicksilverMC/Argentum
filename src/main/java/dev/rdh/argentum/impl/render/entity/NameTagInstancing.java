@@ -142,14 +142,25 @@ final class NameTagInstancing {
         return cached.base;
     }
 
-    int tag(Matrix4fc matrix, float x, float y, float lightU, float lightV, int alpha) {
-        if (this.tagCount == TAGS_PER_ROW * TAG_ROWS) return -1;
+    int tag(Matrix4fc matrix, float x, float y, float lightU, float lightV) {
         float m00 = matrix.m00(), m01 = matrix.m01(), m02 = matrix.m02();
         float m10 = matrix.m10(), m11 = matrix.m11(), m12 = matrix.m12();
+        float tx = matrix.m30() + m00 * x + m10 * y;
+        float ty = matrix.m31() + m01 * x + m11 * y;
+        float tz = matrix.m32() + m02 * x + m12 * y;
+        if (this.tagCount > 0) {
+            int last = (this.tagCount - 1) * TAG_FLOATS;
+            if (this.tags.get(last) == m00 && this.tags.get(last + 1) == m10 && this.tags.get(last + 2) == tx && this.tags.get(last + 3) == lightU
+                    && this.tags.get(last + 4) == m01 && this.tags.get(last + 5) == m11 && this.tags.get(last + 6) == ty && this.tags.get(last + 7) == lightV
+                    && this.tags.get(last + 8) == m02 && this.tags.get(last + 9) == m12 && this.tags.get(last + 10) == tz) {
+                return this.tagCount - 1;
+            }
+        }
+        if (this.tagCount == TAGS_PER_ROW * TAG_ROWS) return -1;
         int offset = this.tagCount * TAG_FLOATS;
-        this.tags.put(offset, m00).put(offset + 1, m10).put(offset + 2, matrix.m30() + m00 * x + m10 * y).put(offset + 3, lightU)
-                .put(offset + 4, m01).put(offset + 5, m11).put(offset + 6, matrix.m31() + m01 * x + m11 * y).put(offset + 7, lightV)
-                .put(offset + 8, m02).put(offset + 9, m12).put(offset + 10, matrix.m32() + m02 * x + m12 * y).put(offset + 11, alpha / 255.0F);
+        this.tags.put(offset, m00).put(offset + 1, m10).put(offset + 2, tx).put(offset + 3, lightU)
+                .put(offset + 4, m01).put(offset + 5, m11).put(offset + 6, ty).put(offset + 7, lightV)
+                .put(offset + 8, m02).put(offset + 9, m12).put(offset + 10, tz).put(offset + 11, 0.0F);
         return this.tagCount++;
     }
 
