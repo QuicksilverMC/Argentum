@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({GlStateManager.class, Lighting.class, InventoryMenuScreen.class, GuiElement.class})
 public class GuiItemFlushMixin {
-    @Inject(method = {"disableDepthTest", "turnOff", "pushMatrix", "popMatrix", "loadIdentity", "fill", "fillGradient", "drawTexture", "drawSprite"}, at = @At("HEAD"), require = 0)
+    // pushMatrix, popMatrix and loadIdentity flush from the matrix tracking injectors that already run there
+    @Inject(method = {"disableDepthTest", "turnOff", "fill", "fillGradient", "drawTexture", "drawSprite"}, at = @At("HEAD"), require = 0)
     private static void argentum$flushBeforeOverlay(CallbackInfo ci) {
         GuiItemIcons.flush();
     }

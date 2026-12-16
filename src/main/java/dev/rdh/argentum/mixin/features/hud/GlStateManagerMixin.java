@@ -18,16 +18,19 @@ public abstract class GlStateManagerMixin {
 
     @Inject(method = "pushMatrix", at = @At("HEAD"))
     private static void argentum$trackPush(CallbackInfo ci) {
+        GuiItemIcons.flush();
         GuiItemIcons.matrixPushed();
     }
 
     @Inject(method = "popMatrix", at = @At("HEAD"))
     private static void argentum$trackPop(CallbackInfo ci) {
+        GuiItemIcons.flush();
         GuiItemIcons.matrixPopped();
     }
 
     @Inject(method = "loadIdentity", at = @At("HEAD"))
     private static void argentum$trackIdentity(CallbackInfo ci) {
+        GuiItemIcons.flush();
         GuiItemIcons.identityLoaded();
     }
 
