@@ -111,7 +111,6 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         this.argentum$batcher.clearCaches();
     }
 
-    // at the shadow layer rather than HEAD, so other mods' HEAD hooks on draw (VanillaHUD's font capture) still run first
     @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;drawLayer(Ljava/lang/String;FFIZ)I", ordinal = 0), cancellable = true)
     private void argentum$drawShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         if (!shadow || text == null) return;
