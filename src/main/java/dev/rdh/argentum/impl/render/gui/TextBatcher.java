@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.texture.TextureManager;
@@ -30,6 +31,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -63,7 +65,8 @@ public final class TextBatcher {
 
     private final Object2IntOpenHashMap<String> widthCache = new Object2IntOpenHashMap<>(256);
     { this.widthCache.defaultReturnValue(-1); }
-    private final Object2ObjectLinkedOpenHashMap<GeometryKey, Geometry> geometryCache = new Object2ObjectLinkedOpenHashMap<>(256);
+    private final Object2ObjectOpenHashMap<GeometryKey, Geometry> geometryCache = new Object2ObjectOpenHashMap<>(256);
+    private long lookups;
     private final GeometryKey lookupKey = new GeometryKey();
     private final Object2IntOpenHashMap<GeometryKey> shades = new Object2IntOpenHashMap<>(256);
     { this.shades.defaultReturnValue(-1); }
@@ -338,15 +341,16 @@ public final class TextBatcher {
         GeometryKey key = this.lookupKey.set(text, shadow, style,
                 Float.floatToIntBits(this.red), Float.floatToIntBits(this.green), Float.floatToIntBits(this.blue), this.shade
         );
-        Geometry geometry = this.geometryCache.getAndMoveToLast(key);
+        Geometry geometry = this.geometryCache.get(key);
         if (geometry == null && !this.cacheable(text)) {
             this.flushElementBatch(textureManager);
             return this.draw(text, shadow, style, x, y, textureManager, colors, unicode);
         }
         this.appendable = this.elementBatchDepth > 0 || this.nameTags != null;
         if (geometry != null) {
+            geometry.used = ++this.lookups;
             int alpha = this.alphaByte();
-            for (Segment segment : geometry.segments()) {
+            for (Segment segment : geometry.segments) {
                 if (this.appendable) {
                     if (this.nameTags == null) segment.setAlpha(alpha);
                     this.append(segment, x, y);
@@ -355,11 +359,11 @@ public final class TextBatcher {
                     this.drawCached(segment, alpha, x, y);
                 }
             }
-            GlStateManager.color4f(geometry.red(), geometry.green(), geometry.blue(), this.alpha);
-            this.setColor(geometry.red(), geometry.green(), geometry.blue(), this.alpha);
-            this.endStyle = geometry.style();
-            this.endColor = geometry.color();
-            return geometry.advance();
+            GlStateManager.color4f(geometry.red, geometry.green, geometry.blue, this.alpha);
+            this.setColor(geometry.red, geometry.green, geometry.blue, this.alpha);
+            this.endStyle = geometry.style;
+            this.endColor = geometry.color;
+            return geometry.advance;
         }
 
         this.pendingKey = new GeometryKey(key);
@@ -505,12 +509,12 @@ public final class TextBatcher {
     public void end(float x, int style, int color) {
         this.flush();
         if (!this.pendingSegments.isEmpty()) {
-            this.geometryCache.put(this.pendingKey, new Geometry(this.pendingSegments.toArray(new Segment[0]),
+            Geometry geometry = new Geometry(this.pendingSegments.toArray(new Segment[0]),
                     x - this.originX, style, this.red, this.green, this.blue,
-                    hasColorCode(this.pendingKey.text) ? color : -1));
-            if (this.geometryCache.size() > GEOMETRY_CACHE_SIZE) {
-                delete(this.geometryCache.removeFirst());
-            }
+                    hasColorCode(this.pendingKey.text) ? color : -1);
+            geometry.used = ++this.lookups;
+            this.geometryCache.put(this.pendingKey, geometry);
+            if (this.geometryCache.size() > GEOMETRY_CACHE_SIZE) this.evictOlderHalf();
         }
         this.pendingKey = null;
         this.pendingSegments.clear();
@@ -530,6 +534,22 @@ public final class TextBatcher {
         }
     }
 
+    private void evictOlderHalf() {
+        long[] used = new long[this.geometryCache.size()];
+        int i = 0;
+        for (Geometry geometry : this.geometryCache.values()) used[i++] = geometry.used;
+        Arrays.sort(used);
+        long cutoff = used[used.length / 2];
+        var entries = this.geometryCache.values().iterator();
+        while (entries.hasNext()) {
+            Geometry geometry = entries.next();
+            if (geometry.used < cutoff) {
+                delete(geometry);
+                entries.remove();
+            }
+        }
+    }
+
     public void invalidateGeometry() {
         for (Geometry geometry : this.geometryCache.values()) {
             delete(geometry);
@@ -538,7 +558,7 @@ public final class TextBatcher {
     }
 
     private static void delete(Geometry geometry) {
-        for (Segment segment : geometry.segments()) {
+        for (Segment segment : geometry.segments) {
             if (segment.buffer != null) segment.buffer.delete();
         }
     }
@@ -824,5 +844,24 @@ public final class TextBatcher {
         }
     }
 
-    private record Geometry(Segment[] segments, float advance, int style, float red, float green, float blue, int color) {}
+    private static final class Geometry {
+        private final Segment[] segments;
+        private final float advance;
+        private final int style;
+        private final float red;
+        private final float green;
+        private final float blue;
+        private final int color;
+        private long used;
+
+        private Geometry(Segment[] segments, float advance, int style, float red, float green, float blue, int color) {
+            this.segments = segments;
+            this.advance = advance;
+            this.style = style;
+            this.red = red;
+            this.green = green;
+            this.blue = blue;
+            this.color = color;
+        }
+    }
 }
