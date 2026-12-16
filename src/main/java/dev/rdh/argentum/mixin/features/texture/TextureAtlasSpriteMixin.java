@@ -1,5 +1,8 @@
 package dev.rdh.argentum.mixin.features.texture;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import net.minecraft.client.render.texture.TextureAtlasSprite;
 import net.minecraft.client.resource.metadata.AnimationMetadata;
 import org.embeddedt.embeddium.impl.render.chunk.sprite.SpriteTransparencyLevel;
@@ -26,26 +29,40 @@ public abstract class TextureAtlasSpriteMixin implements TextureAtlasSpriteExten
     @Shadow @Final
     private String name;
 
+    @Shadow
+    protected int width;
+
+    @Unique
+    private MipmapStrategy argentum$mipmapStrategy = MipmapStrategy.DEFAULT;
+
     private boolean celeritas$active;
     private SpriteTransparencyLevel celeritas$transparency = SpriteTransparencyLevel.TRANSLUCENT;
 
     @Inject(method = "load", at = @At("RETURN"))
     private void celeritas$analyzeTransparency(BufferedImage[] images, AnimationMetadata animation, CallbackInfo ci) {
-        boolean fillHoles = argentum$shouldFillHoles(this.name);
         SpriteTransparencyLevel level = SpriteTransparencyLevel.OPAQUE;
         for (int[][] frame : this.frames) {
             if (frame == null || frame.length == 0 || frame[0] == null) continue;
-            IntBuffer pixels = IntBuffer.wrap(frame[0]);
-            if (fillHoles) MipmapStrategy.DEFAULT.fillHoles(pixels, frame[0].length, 1);
-            level = level.chooseNextLevel(SpriteTransparencyLevel.of(pixels, frame[0].length));
+            level = level.chooseNextLevel(SpriteTransparencyLevel.of(IntBuffer.wrap(frame[0]), frame[0].length));
         }
         this.celeritas$transparency = level;
+
+        String path = this.name.substring(this.name.indexOf(':') + 1);
+        if (!path.startsWith("blocks/")) return;
+        this.argentum$mipmapStrategy = MipmapStrategy.choose(path, level);
+        for (int[][] frame : this.frames) {
+            if (frame == null || frame.length == 0 || frame[0] == null) continue;
+            this.argentum$mipmapStrategy.fillHoles(IntBuffer.wrap(frame[0]), this.width, frame[0].length / this.width);
+        }
     }
 
-    @Unique
-    private static boolean argentum$shouldFillHoles(String name) {
-        String path = name.substring(name.indexOf(':') + 1);
-        return path.startsWith("blocks/") && !path.contains("leaves");
+    @WrapOperation(method = "applyMipmaps", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/TextureUtil;generateMipmaps(II[[I)[[I"))
+    private int[][] argentum$generateMipmaps(int levels, int width, int[][] frame, Operation<int[][]> original) {
+        if (frame[0] != null && width > 0) {
+            int[][] mips = this.argentum$mipmapStrategy.generate(frame[0], width, frame[0].length / width, levels);
+            if (mips != null) return mips;
+        }
+        return original.call(levels, width, frame);
     }
 
     @Inject(method = {"getUMin", "getU"}, at = @At("RETURN"))

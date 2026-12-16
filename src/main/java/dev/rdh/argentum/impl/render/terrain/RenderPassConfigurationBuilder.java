@@ -216,8 +216,8 @@ public class RenderPassConfigurationBuilder {
                 .build();
         Material translucentMaterial = new Material(translucentPass, AlphaCutoffParameter.ZERO, true);
         Material solidMaterial = new Material(solidPass, AlphaCutoffParameter.ZERO, true);
-        Material cutoutMippedMaterial = new Material(cutoutMippedPass, AlphaCutoffParameter.ONE_TENTH, true);
-        Material cutoutMaterial = new Material(cutoutPass, AlphaCutoffParameter.ONE_TENTH, false);
+        Material cutoutMippedMaterial = new Material(cutoutMippedPass, AlphaCutoffParameter.HALF, true);
+        Material cutoutMaterial = new Material(cutoutPass, AlphaCutoffParameter.HALF, false);
         Material decalMaterial = new Material(decalPass, AlphaCutoffParameter.ONE_TENTH, false);
 
         List<TerrainRenderPass> solidStage = new ArrayList<>(separateCutout
