@@ -67,3 +67,6 @@ cera.shaders.exit.query=Save modified settings?
 gui.swansong.shaders.root.title=Shader Options
 gui.swansong.shaders.profile.key=Profile
 gui.swansong.shaders.profile.custom=Custom
+key.categories.cera=Cera
+key.cera.toggle_shaders=Toggle Shaders
+key.cera.shader_packs=Shader Packs

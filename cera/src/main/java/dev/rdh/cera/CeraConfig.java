@@ -26,6 +26,7 @@ public class CeraConfig {
     public boolean customPanorama = true;
     public boolean hdFonts = true;
     public String shaderPack = ShaderPackManager.DISABLED_SHADER_PACK_NAME;
+    public String lastShaderPack = ShaderPackManager.DISABLED_SHADER_PACK_NAME;
     public boolean referenceShaderPack = false;
     public float renderQuality = 1F;
     public float shadowQuality = 1F;
