@@ -28,7 +28,6 @@ import net.minecraft.client.render.texture.TextureManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -174,11 +173,12 @@ public class RenderPassConfigurationBuilder {
         }
     };
 
-    private static TerrainRenderPass.TerrainRenderPassBuilder builderForRenderType(PipelineState pipelineState, ChunkVertexType vertexType, Map<String, String> extraDefines) {
-        var builder = TerrainRenderPass.builder();
-        builder.pipelineState(pipelineState);
-        builder.vertexType(vertexType).primitiveType(QuadPrimitiveType.TRIANGULATED).extraDefines(extraDefines);
-        return builder;
+    private static TerrainRenderPass.TerrainRenderPassBuilder builderForRenderType(PipelineState pipelineState, ChunkVertexType vertexType, int chunkFadeInDuration) {
+        return TerrainRenderPass.builder()
+                .pipelineState(pipelineState)
+                .vertexType(vertexType)
+                .primitiveType(QuadPrimitiveType.TRIANGULATED)
+                .chunkFadeInDurationMs(chunkFadeInDuration);
     }
 
     public static RenderPassConfiguration<?> build(ChunkVertexType vertexType, boolean translucencySorting, int chunkFadeInDuration, boolean separateCutout) {
@@ -188,30 +188,27 @@ public class RenderPassConfigurationBuilder {
         PipelineState decalState = withEdgeMask(DECAL_PIPELINE_STATE, edgeMask);
         PipelineState translucentState = withEdgeMask(PipelineState.DEFAULT, edgeMask);
 
-        Map<String, String> extraDefines = chunkFadeInDuration > 0
-                ? Map.of("CHUNK_FADE_IN_DURATION_MS", Integer.toString(chunkFadeInDuration))
-                : Map.of();
-        TerrainRenderPass solidPass = builderForRenderType(opaqueState, vertexType, extraDefines)
+        TerrainRenderPass solidPass = builderForRenderType(opaqueState, vertexType, chunkFadeInDuration)
                 .name("solid")
                 .fragmentDiscard(false)
                 .useReverseOrder(false)
                 .build();
-        TerrainRenderPass cutoutMippedPass = builderForRenderType(opaqueState, vertexType, extraDefines)
+        TerrainRenderPass cutoutMippedPass = builderForRenderType(opaqueState, vertexType, chunkFadeInDuration)
                 .name("cutout_mipped")
                 .fragmentDiscard(true)
                 .useReverseOrder(false)
                 .build();
-        TerrainRenderPass cutoutPass = !separateCutout ? cutoutMippedPass : builderForRenderType(UNMIPPED_PIPELINE_STATE, vertexType, extraDefines)
+        TerrainRenderPass cutoutPass = !separateCutout ? cutoutMippedPass : builderForRenderType(UNMIPPED_PIPELINE_STATE, vertexType, chunkFadeInDuration)
                 .name("cutout")
                 .fragmentDiscard(true)
                 .useReverseOrder(false)
                 .build();
-        TerrainRenderPass decalPass = builderForRenderType(decalState, vertexType, extraDefines)
+        TerrainRenderPass decalPass = builderForRenderType(decalState, vertexType, chunkFadeInDuration)
                 .name("decal")
                 .fragmentDiscard(true)
                 .useReverseOrder(false)
                 .build();
-        TerrainRenderPass translucentPass = builderForRenderType(translucentState, vertexType, extraDefines)
+        TerrainRenderPass translucentPass = builderForRenderType(translucentState, vertexType, chunkFadeInDuration)
                 .name("translucent")
                 .fragmentDiscard(false)
                 .useReverseOrder(true)
@@ -223,14 +220,13 @@ public class RenderPassConfigurationBuilder {
         Material cutoutMaterial = new Material(cutoutPass, AlphaCutoffParameter.ONE_TENTH, false);
         Material decalMaterial = new Material(decalPass, AlphaCutoffParameter.ONE_TENTH, false);
 
-        Map<String, String> mapPageDefines = new HashMap<>(extraDefines);
-        mapPageDefines.put(MAP_PAGE_DEFINE, "1");
         List<TerrainRenderPass> solidStage = new ArrayList<>(separateCutout
                 ? List.of(solidPass, cutoutMippedPass, cutoutPass, decalPass)
                 : List.of(solidPass, cutoutMippedPass, decalPass));
         Map<Object, Material> renderTypeToMaterialMap = new Reference2ReferenceOpenHashMap<>();
         for (int page = 0; page < MAP_PAGES.length; page++) {
-            TerrainRenderPass mapPass = builderForRenderType(mapPage(page, edgeMask != null), vertexType, mapPageDefines)
+            TerrainRenderPass mapPass = builderForRenderType(mapPage(page, edgeMask != null), vertexType, chunkFadeInDuration)
+                    .extraDefine(MAP_PAGE_DEFINE, "1")
                     .name("map_page_" + page)
                     .fragmentDiscard(true)
                     .useReverseOrder(false)

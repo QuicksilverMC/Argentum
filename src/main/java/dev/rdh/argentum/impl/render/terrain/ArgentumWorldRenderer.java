@@ -437,7 +437,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     }
 
     @Override
-    protected void renderBlockEntityList(List<BlockEntity> list, Float partialTicksBoxed) {
+    protected void renderBlockEntityList(List<BlockEntity> list, boolean global, Float partialTicksBoxed) {
         float partialTicks = partialTicksBoxed;
         this.endPortalRenderer.begin(list);
         for (var blockEntity : list) {

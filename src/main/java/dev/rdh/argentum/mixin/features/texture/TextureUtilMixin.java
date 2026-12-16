@@ -3,7 +3,7 @@ package dev.rdh.argentum.mixin.features.texture;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.rdh.argentum.impl.render.texture.AtlasUploads;
 import net.minecraft.client.render.texture.TextureUtil;
-import org.embeddedt.embeddium.impl.texture.MipmapHelper;
+import org.embeddedt.embeddium.impl.texture.MipmapStrategy;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,6 +24,6 @@ public class TextureUtilMixin {
      */
     @Overwrite
     private static int blendPixels(int one, int two, int three, int four, boolean checkAlpha) {
-        return MipmapHelper.weightedAverageColor(MipmapHelper.weightedAverageColor(one, two), MipmapHelper.weightedAverageColor(three, four));
+        return MipmapStrategy.blend(one, two, three, four);
     }
 }

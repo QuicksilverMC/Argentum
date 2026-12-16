@@ -30,4 +30,9 @@ public enum ArgentumGlStateService implements GlStateService {
 
 		this.activateTextureUnit(previous);
 	}
+
+	@Override
+	public void deleteTexture(int texture) {
+		GlStateManager.deleteTextures(texture);
+	}
 }
