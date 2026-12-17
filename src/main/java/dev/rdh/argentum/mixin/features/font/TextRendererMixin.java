@@ -138,7 +138,6 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         int endColor = this.argentum$shadowEndColor;
         this.argentum$shadowPending = shadow && text != null;
         this.argentum$skipMainLayer = false;
-        this.argentum$shadowColor = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
         try {
             return original.call(text, x, y, color, shadow);
         } finally {
@@ -184,6 +183,9 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     @Inject(method = "drawLayer(Ljava/lang/String;FFIZ)I", at = @At("HEAD"))
     private void argentum$flushBeforeImmediateText(String text, float x, float y, int color, boolean shadow,
             CallbackInfoReturnable<Integer> cir) {
+        if (shadow && this.argentum$shadowPending) {
+            this.argentum$shadowColor = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
+        }
         if (this.argentum$batcher.shouldFlushBeforeImmediate(text)) {
             this.argentum$batcher.runBeforeImmediateText();
         }
