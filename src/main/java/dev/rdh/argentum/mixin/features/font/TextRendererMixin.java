@@ -1,6 +1,8 @@
 package dev.rdh.argentum.mixin.features.font;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.render.TextRenderer;
 import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.texture.TextureManager;
@@ -126,18 +128,27 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         this.argentum$batcher.clearCaches();
     }
 
-    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"))
-    private void argentum$prepareShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        this.argentum$skipMainLayer = false;
+    @WrapMethod(method = "draw(Ljava/lang/String;FFIZ)I")
+    private int argentum$drawShadowed(String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
+        boolean pending = this.argentum$shadowPending;
+        boolean skip = this.argentum$skipMainLayer;
+        int shadowColor = this.argentum$shadowColor;
+        float advance = this.argentum$shadowAdvance;
+        int endStyle = this.argentum$shadowEndStyle;
+        int endColor = this.argentum$shadowEndColor;
         this.argentum$shadowPending = shadow && text != null;
-        if ((color & 0xFC000000) == 0) color |= 0xFF000000;
-        this.argentum$shadowColor = color;
-    }
-
-    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("RETURN"))
-    private void argentum$finishShadowed(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        this.argentum$shadowPending = false;
         this.argentum$skipMainLayer = false;
+        this.argentum$shadowColor = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
+        try {
+            return original.call(text, x, y, color, shadow);
+        } finally {
+            this.argentum$shadowPending = pending;
+            this.argentum$skipMainLayer = skip;
+            this.argentum$shadowColor = shadowColor;
+            this.argentum$shadowAdvance = advance;
+            this.argentum$shadowEndStyle = endStyle;
+            this.argentum$shadowEndColor = endColor;
+        }
     }
 
     @Unique
