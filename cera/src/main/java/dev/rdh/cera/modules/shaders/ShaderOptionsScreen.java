@@ -23,6 +23,7 @@ final class ShaderOptionsScreen extends Screen {
     private final ConfigEntry.RootScreen rootScreen;
     private final ConfigEntry.Screen configScreen;
     private ButtonWidget applyButton;
+    private int currentMouseButton = Integer.MIN_VALUE;
 
     ShaderOptionsScreen(Screen parent, ConfigEntry.RootScreen configScreen) {
         this(() -> parent, configScreen, configScreen);
@@ -106,7 +107,15 @@ final class ShaderOptionsScreen extends Screen {
         if (button instanceof EntryButton entry) {
             switch (entry.entry) {
                 case ConfigEntry.Screen screen -> minecraft.openScreen(new ShaderOptionsScreen(() -> copy(configScreen), rootScreen, screen));
-                case ConfigEntry.Switchable switchable -> switchable.nextValue();
+                case ConfigEntry.Switchable switchable -> {
+                    if (this.currentMouseButton == 1) { // RMB
+                        switchable.prevValue();
+                    } else if (this.currentMouseButton == 2) { // Middle Click
+                        switchable.resetToDefault();
+                    } else { // LMB
+                        switchable.nextValue();
+                    }
+                }
                 case ConfigEntry.Toggleable toggleable -> toggleable.toggle();
                 default -> {
                 }
@@ -145,6 +154,22 @@ final class ShaderOptionsScreen extends Screen {
             default -> {
             }
         }
+    }
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
+        this.currentMouseButton = mouseButton;
+        for (int i = 0; i < this.buttons.size(); i++) {
+            ButtonWidget button = this.buttons.get(i);
+            boolean allowOtherClicks = button instanceof EntryButton entry && entry.entry instanceof ConfigEntry.Switchable;
+            if ((allowOtherClicks || mouseButton == 0) && button.mouseClicked(this.minecraft, mouseX, mouseY)) {
+                this.lastClickedButton = button;
+                button.playClickSound(this.minecraft.getSoundManager());
+                this.buttonClicked(button);
+            }
+        }
+
+        this.currentMouseButton = Integer.MIN_VALUE;
     }
 
     @Override

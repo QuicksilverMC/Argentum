@@ -18,6 +18,7 @@ import net.minecraft.resource.Identifier;
 import dev.rdh.argentum.api.render.instancing.BoxTemplate;
 import dev.rdh.argentum.impl.ext.HttpTextureExtension;
 import dev.rdh.argentum.api.render.instancing.ModelPartGeometry;
+import dev.rdh.argentum.impl.render.matrix.DeferredModelView;
 import dev.rdh.argentum.mixin.features.model.instancing.ModelPartAccessor;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -39,7 +40,8 @@ public final class EntityCapture implements AutoCloseable {
     private final ObjectArrayList<ArmorPart> armorParts = new ObjectArrayList<>();
     private int armorPartCount;
 
-    private final Matrix4fStack matrices = new Matrix4fStack(64);
+    private final DeferredModelView view;
+    private final Matrix4fStack matrices;
     private final Matrix4fStack textureMatrices = new Matrix4fStack(8);
     private EntityCapture previous;
     private ModelGeometry model;
@@ -53,7 +55,6 @@ public final class EntityCapture implements AutoCloseable {
     private boolean recorded;
     private boolean player;
     private boolean translucentSkin;
-    private boolean suppressFixedFunction;
     private boolean armorLayer;
     private boolean finished;
     private boolean modelPassSeen;
@@ -71,6 +72,8 @@ public final class EntityCapture implements AutoCloseable {
 
     EntityCapture(EntityInstancing owner) {
         this.owner = owner;
+        this.view = new DeferredModelView(owner.modelViewDeferral(), null);
+        this.matrices = this.view.matrices();
     }
 
     public static EntityCapture current() {
@@ -84,8 +87,7 @@ public final class EntityCapture implements AutoCloseable {
         this.released = false;
     }
 
-    void beginEntity(Model model, Identifier texture, boolean player, boolean preserveFixedFunction,
-            int packedLight, float effectTime, float overlayRed, float overlayGreen, float overlayBlue,
+    void beginEntity(Model model, Identifier texture, boolean player, int packedLight, float effectTime, float overlayRed, float overlayGreen, float overlayBlue,
             float overlayAlpha, int id) {
         this.kind = InstanceKind.ENTITY;
         this.id = id;
@@ -96,7 +98,6 @@ public final class EntityCapture implements AutoCloseable {
         this.pass = InstanceRenderPass.NORMAL;
         this.player = player;
         this.translucentSkin = player && HttpTextureExtension.hasTranslucency(texture);
-        this.suppressFixedFunction = !preserveFixedFunction;
         this.packedLight = packedLight;
         this.effectTime = effectTime;
         this.overlayColor.set(overlayRed, overlayGreen, overlayBlue, overlayAlpha);
@@ -112,7 +113,6 @@ public final class EntityCapture implements AutoCloseable {
         this.boundTexture = null;
         this.pass = pass;
         this.player = false;
-        this.suppressFixedFunction = true;
         this.packedLight = packedLight;
         this.effectTime = 0.0F;
         this.overlayColor.set(0);
@@ -129,7 +129,6 @@ public final class EntityCapture implements AutoCloseable {
         this.boundTexture = TextureAtlas.BLOCKS_LOCATION;
         this.pass = InstanceRenderPass.ITEM;
         this.player = false;
-        this.suppressFixedFunction = true;
         this.packedLight = packedLight;
         this.effectTime = entity.getAge();
         this.overlayColor.set(0);
@@ -138,8 +137,7 @@ public final class EntityCapture implements AutoCloseable {
     }
 
     private void resetState() {
-        this.matrices.clear();
-        this.matrices.pushMatrix();
+        this.view.begin();
         this.textureMatrices.clear();
         this.matrixMode = GL11.GL_MODELVIEW;
         this.recorded = false;
@@ -238,7 +236,7 @@ public final class EntityCapture implements AutoCloseable {
     }
 
     public boolean record(ModelPart part, float scale) {
-        if (!this.modelActive) {
+        if (!this.modelActive || !this.view.tracks()) {
             return false;
         }
         this.recordPart(part, scale);
@@ -315,55 +313,30 @@ public final class EntityCapture implements AutoCloseable {
         return this.submit(this.owner.backend().arrow(), this.arrowMatrix);
     }
 
-    public boolean pushMatrix() {
+    public void pushTexture() {
         if (this.tracksTexture()) this.textureMatrices.pushMatrix();
-        if (!this.tracksModelView()) {
-            return false;
-        }
-        this.matrices.pushMatrix();
-        return this.suppressFixedFunction;
     }
 
-    public boolean popMatrix() {
+    public void popTexture() {
         if (this.tracksTexture()) this.textureMatrices.popMatrix();
-        if (!this.tracksModelView()) {
-            return false;
-        }
-        this.matrices.popMatrix();
-        return this.suppressFixedFunction;
     }
 
-    public boolean translate(float x, float y, float z) {
+    public void translateTexture(float x, float y, float z) {
         if (this.tracksTexture()) this.textureMatrices.translate(x, y, z);
-        if (!this.tracksModelView()) {
-            return false;
-        }
-        this.matrices.translate(x, y, z);
-        return this.suppressFixedFunction;
     }
 
-    public boolean rotate(float angle, float x, float y, float z) {
-        boolean texture = this.tracksTexture();
-        if (!texture && !this.tracksModelView()) {
-            return false;
-        }
+    public void rotateTexture(float angle, float x, float y, float z) {
         float length = (float)Math.sqrt(x * x + y * y + z * z);
-        if (length != 0.0F) {
-            (texture ? this.textureMatrices : this.matrices).rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
+        if (this.tracksTexture() && length != 0.0F) {
+            this.textureMatrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
         }
-        return !texture && this.suppressFixedFunction;
     }
 
-    public boolean scale(float x, float y, float z) {
+    public void scaleTexture(float x, float y, float z) {
         if (this.tracksTexture()) this.textureMatrices.scale(x, y, z);
-        if (!this.tracksModelView()) {
-            return false;
-        }
-        this.matrices.scale(x, y, z);
-        return this.suppressFixedFunction;
     }
 
-    public void loadIdentity() {
+    public void loadTextureIdentity() {
         if (this.tracksTexture()) this.textureMatrices.identity();
     }
 
@@ -430,9 +403,9 @@ public final class EntityCapture implements AutoCloseable {
     }
 
     void markFinished() {
+        this.view.end();
         this.finished = true;
         this.modelActive = false;
-        this.suppressFixedFunction = false;
     }
 
     void markReleased() {
@@ -449,6 +422,7 @@ public final class EntityCapture implements AutoCloseable {
     }
 
     private boolean submit(InstanceGeometry geometry, Matrix4f matrix, BoxTemplate box) {
+        if (!this.view.tracks()) return false;
         if (this.armorLayer && this.pass != InstanceRenderPass.GLINT) {
             if (this.armorPartCount == this.armorParts.size()) this.armorParts.add(new ArmorPart());
             this.armorParts.get(this.armorPartCount++).set(geometry, matrix, box);
@@ -475,8 +449,8 @@ public final class EntityCapture implements AutoCloseable {
         if (part.argentum$getTexture() != null) {
             this.boundTexture = part.argentum$getTexture();
         }
-        this.pushMatrix();
-        this.translate(part.translateX + part.x * scale, part.translateY + part.y * scale, part.translateZ + part.z * scale);
+        this.matrices.pushMatrix();
+        this.matrices.translate(part.translateX + part.x * scale, part.translateY + part.y * scale, part.translateZ + part.z * scale);
         if (part.rotationZ != 0.0F || part.rotationY != 0.0F || part.rotationX != 0.0F) {
             this.matrices.rotateZYX(part.rotationZ, part.rotationY, part.rotationX);
         }
@@ -498,7 +472,7 @@ public final class EntityCapture implements AutoCloseable {
                 this.recordPart(part.children.get(i), scale);
             }
         }
-        this.popMatrix();
+        this.matrices.popMatrix();
         this.boundTexture = previousTexture;
         this.pass = previousPass;
     }
@@ -549,10 +523,6 @@ public final class EntityCapture implements AutoCloseable {
                 && Math.abs(m.m00() * m.m10() + m.m01() * m.m11() + m.m02() * m.m12()) <= tolerance
                 && Math.abs(m.m10() * m.m20() + m.m11() * m.m21() + m.m12() * m.m22()) <= tolerance
                 && Math.abs(m.m00() * m.m20() + m.m01() * m.m21() + m.m02() * m.m22()) <= tolerance;
-    }
-
-    private boolean tracksModelView() {
-        return !this.finished && this.matrixMode == GL11.GL_MODELVIEW;
     }
 
     private boolean tracksTexture() {

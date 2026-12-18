@@ -146,3 +146,4 @@ accessible class net/minecraft/client/render/platform/GlStateManager$Texture
 accessible field net/minecraft/client/render/platform/GlStateManager TEXTURES [Lnet/minecraft/client/render/platform/GlStateManager$Texture;
 accessible field net/minecraft/client/render/platform/GlStateManager texture I
 accessible field net/minecraft/entity/living/mob/monster/ZombiePigmanEntity ATTACKING_SPEED_BOOST Lnet/minecraft/entity/living/attribute/AttributeModifier;
+accessible field net/minecraft/client/gui/screen/Screen lastClickedButton Lnet/minecraft/client/gui/widget/ButtonWidget;

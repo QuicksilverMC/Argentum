@@ -17,6 +17,7 @@ import dev.rdh.argentum.impl.render.entity.EntityOcclusionCuller;
 import dev.rdh.argentum.impl.render.entity.EntityGatherer;
 import dev.rdh.argentum.impl.render.entity.EntityShadowBatch;
 import dev.rdh.argentum.impl.render.entity.NameTagBatch;
+import dev.rdh.argentum.impl.render.matrix.ModelViewDeferral;
 import dev.rdh.argentum.impl.render.particle.ParticleCapture;
 import dev.rdh.argentum.impl.render.entity.instancing.EntityInstancing;
 import dev.rdh.argentum.impl.render.entity.instancing.ModelInstancer;
@@ -56,10 +57,11 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     private final EntityGatherer entityGatherer = new EntityGatherer();
     private final EntityOcclusionCuller entityOcclusionCuller = new EntityOcclusionCuller(this);
     private final EntityShadowBatch entityShadowBatch = new EntityShadowBatch();
-    private final NameTagBatch nameTagBatch = new NameTagBatch();
+    private final ModelViewDeferral modelViewDeferral = new ModelViewDeferral();
+    private final NameTagBatch nameTagBatch = new NameTagBatch(this.modelViewDeferral);
     private final ParticleCapture particleCapture = new ParticleCapture();
     private final ModelInstancer modelInstancer = new ModelInstancer();
-    private final EntityInstancing entityInstancing = new EntityInstancing(this.modelInstancer);
+    private final EntityInstancing entityInstancing = new EntityInstancing(this.modelInstancer, this.modelViewDeferral);
     private final WeatherRenderer weatherRenderer = new WeatherRenderer();
     private final ArgentumCloudRenderer cloudRenderer = new ArgentumCloudRenderer(this);
     private final EndPortalRenderer endPortalRenderer = new EndPortalRenderer();
@@ -162,6 +164,10 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
 
     public boolean isRenderingBlockEntities() {
         return this.renderingBlockEntities;
+    }
+
+    public ModelViewDeferral getModelViewDeferral() {
+        return this.modelViewDeferral;
     }
 
     public EntityInstancing getEntityInstancing() {

@@ -29,9 +29,9 @@ public abstract class GlStateManagerMixin {
     }
 
     @Inject(method = "loadIdentity", at = @At("HEAD"))
-    private static void celeritas$loadEntityIdentity(CallbackInfo ci) {
+    private static void celeritas$loadEntityTextureIdentity(CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null) capture.loadIdentity();
+        if (capture != null) capture.loadTextureIdentity();
     }
 
     @Inject(method = "color4f", at = @At("HEAD"))
@@ -46,59 +46,45 @@ public abstract class GlStateManagerMixin {
         if (capture != null) capture.setColor(red, green, blue, 1.0F);
     }
 
-    @Inject(method = "pushMatrix", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$pushEntityMatrix(CallbackInfo ci) {
+    @Inject(method = "pushMatrix", at = @At("HEAD"))
+    private static void celeritas$pushEntityTexture(CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.pushMatrix()) {
-            ci.cancel();
-        }
+        if (capture != null) capture.pushTexture();
     }
 
-    @Inject(method = "popMatrix", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$popEntityMatrix(CallbackInfo ci) {
+    @Inject(method = "popMatrix", at = @At("HEAD"))
+    private static void celeritas$popEntityTexture(CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.popMatrix()) {
-            ci.cancel();
-        }
+        if (capture != null) capture.popTexture();
     }
 
-    @Inject(method = "translatef", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$translateEntity(float x, float y, float z, CallbackInfo ci) {
+    @Inject(method = "translatef", at = @At("HEAD"))
+    private static void celeritas$translateEntityTexture(float x, float y, float z, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.translate(x, y, z)) {
-            ci.cancel();
-        }
+        if (capture != null) capture.translateTexture(x, y, z);
     }
 
-    @Inject(method = "translated", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$translateEntity(double x, double y, double z, CallbackInfo ci) {
+    @Inject(method = "translated", at = @At("HEAD"))
+    private static void celeritas$translateEntityTexture(double x, double y, double z, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.translate((float)x, (float)y, (float)z)) {
-            ci.cancel();
-        }
+        if (capture != null) capture.translateTexture((float)x, (float)y, (float)z);
     }
 
-    @Inject(method = "rotatef", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$rotateEntity(float angle, float x, float y, float z, CallbackInfo ci) {
+    @Inject(method = "rotatef", at = @At("HEAD"))
+    private static void celeritas$rotateEntityTexture(float angle, float x, float y, float z, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.rotate(angle, x, y, z)) {
-            ci.cancel();
-        }
+        if (capture != null) capture.rotateTexture(angle, x, y, z);
     }
 
-    @Inject(method = "scalef", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$scaleEntity(float x, float y, float z, CallbackInfo ci) {
+    @Inject(method = "scalef", at = @At("HEAD"))
+    private static void celeritas$scaleEntityTexture(float x, float y, float z, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.scale(x, y, z)) {
-            ci.cancel();
-        }
+        if (capture != null) capture.scaleTexture(x, y, z);
     }
 
-    @Inject(method = "scaled", at = @At("HEAD"), cancellable = true)
-    private static void celeritas$scaleEntity(double x, double y, double z, CallbackInfo ci) {
+    @Inject(method = "scaled", at = @At("HEAD"))
+    private static void celeritas$scaleEntityTexture(double x, double y, double z, CallbackInfo ci) {
         EntityCapture capture = EntityCapture.current();
-        if (capture != null && capture.scale((float)x, (float)y, (float)z)) {
-            ci.cancel();
-        }
+        if (capture != null) capture.scaleTexture((float)x, (float)y, (float)z);
     }
 }

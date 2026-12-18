@@ -19,8 +19,15 @@ import java.util.function.Function;
  *
  * @param vertices    the vertex data, ready to read
  * @param vertexCount the number of vertices
+ * @param doubleSided whether baked skulls also draw the back of each quad. If {@code false}, the geometry must be
+ *                    closed, with each quad wound counter-clockwise from outside
  */
-public record ModelPartGeometry(FloatBuffer vertices, int vertexCount) {
+public record ModelPartGeometry(FloatBuffer vertices, int vertexCount, boolean doubleSided) {
+    /** Double-sided geometry. */
+    public ModelPartGeometry(FloatBuffer vertices, int vertexCount) {
+        this(vertices, vertexCount, true);
+    }
+
     /**
      * Returned by a geometry source when its geometry is not ready yet. Until it is, baked skulls draw the part
      * dynamically and instanced entities draw the part's own boxes.

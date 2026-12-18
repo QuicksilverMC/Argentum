@@ -62,7 +62,7 @@ public abstract class LivingEntityRendererMixin {
                 && !(instancing.usesStandardAttributes() && argentum$hasOverlay(entity, tickDelta));
         Identifier texture = eligible ? ((EntityRendererAccessor)this).celeritas$getTextureLocation(entity) : null;
         try (EntityCapture capture = eligible ? instancing.beginEntity(
-                entity, this.model, texture, player, true,
+                entity, this.model, texture, player,
                 EntityInstancing.packedLight(entity, tickDelta), entity.ticks + tickDelta,
                 0.0F, 0.0F, 0.0F, 0.0F) : null) {
             if (capture != null && this.solidRender) capture.renderSolid();

@@ -475,7 +475,11 @@ public final class BlockEntityBaker {
                 vertex.v = this.region.v() + vertices.get(index + 4) * this.region.height();
                 vertex.light = this.light;
             }
-            this.pushQuad(this.material);
+            if (geometry.doubleSided()) {
+                this.pushQuad(this.material);
+            } else {
+                this.push(this.quad, this.material);
+            }
         }
     }
 
