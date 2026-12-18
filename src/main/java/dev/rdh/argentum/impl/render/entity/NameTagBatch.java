@@ -59,6 +59,7 @@ public final class NameTagBatch {
     private Matrix4fc camera;
     private boolean active;
     private int depth;
+    private boolean direct;
     private int passCount;
     private float lightU = 240.0F;
     private float lightV = 240.0F;
@@ -89,7 +90,7 @@ public final class NameTagBatch {
 
     public static NameTagBatch capturing() {
         NameTagBatch batch = active();
-        return batch != null && batch.depth > 0 ? batch : null;
+        return batch != null && batch.depth > 0 && !batch.direct ? batch : null;
     }
 
     public void begin(Matrix4fc camera) {
@@ -117,6 +118,17 @@ public final class NameTagBatch {
         this.depth = 0;
         this.active = false;
         this.view.cancel();
+    }
+
+    public void drawDirect(Runnable draw) {
+        this.flush();
+        boolean direct = this.direct;
+        this.direct = true;
+        try {
+            draw.run();
+        } finally {
+            this.direct = direct;
+        }
     }
 
     public void enter() {
