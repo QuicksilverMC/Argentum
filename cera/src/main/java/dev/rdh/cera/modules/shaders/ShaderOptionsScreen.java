@@ -108,12 +108,12 @@ final class ShaderOptionsScreen extends Screen {
             switch (entry.entry) {
                 case ConfigEntry.Screen screen -> minecraft.openScreen(new ShaderOptionsScreen(() -> copy(configScreen), rootScreen, screen));
                 case ConfigEntry.Switchable switchable -> {
-                    if (this.currentMouseButton == 0) { // LMB
-                        switchable.nextValue();
-                    } else if (this.currentMouseButton == 1) { // RMB
+                    if (this.currentMouseButton == 1) { // RMB
                         switchable.prevValue();
                     } else if (this.currentMouseButton == 2) { // Middle Click
                         switchable.resetToDefault();
+                    } else { // LMB
+                        switchable.nextValue();
                     }
                 }
                 case ConfigEntry.Toggleable toggleable -> toggleable.toggle();
