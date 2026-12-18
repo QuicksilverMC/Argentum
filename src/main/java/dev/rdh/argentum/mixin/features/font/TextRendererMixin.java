@@ -99,6 +99,15 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     @Unique
     private int argentum$shadowEndColor;
 
+    @Unique
+    private float argentum$shadowEndRed;
+
+    @Unique
+    private float argentum$shadowEndGreen;
+
+    @Unique
+    private float argentum$shadowEndBlue;
+
     @Override
     public TextBatcher argentum$getBatcher() {
         return this.argentum$batcher;
@@ -136,6 +145,9 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         float advance = this.argentum$shadowAdvance;
         int endStyle = this.argentum$shadowEndStyle;
         int endColor = this.argentum$shadowEndColor;
+        float endRed = this.argentum$shadowEndRed;
+        float endGreen = this.argentum$shadowEndGreen;
+        float endBlue = this.argentum$shadowEndBlue;
         this.argentum$shadowPending = shadow && text != null;
         this.argentum$skipMainLayer = false;
         try {
@@ -147,6 +159,9 @@ public abstract class TextRendererMixin implements TextRendererExtension {
             this.argentum$shadowAdvance = advance;
             this.argentum$shadowEndStyle = endStyle;
             this.argentum$shadowEndColor = endColor;
+            this.argentum$shadowEndRed = endRed;
+            this.argentum$shadowEndGreen = endGreen;
+            this.argentum$shadowEndBlue = endBlue;
         }
     }
 
@@ -168,6 +183,9 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         this.argentum$shadowAdvance = advance;
         this.argentum$shadowEndStyle = this.argentum$batcher.endStyle();
         this.argentum$shadowEndColor = this.argentum$batcher.endColor();
+        this.argentum$shadowEndRed = this.argentum$batcher.red();
+        this.argentum$shadowEndGreen = this.argentum$batcher.green();
+        this.argentum$shadowEndBlue = this.argentum$batcher.blue();
         this.argentum$skipMainLayer = true;
         this.argentum$advanceShadowed();
         return true;
@@ -200,6 +218,8 @@ public abstract class TextRendererMixin implements TextRendererExtension {
         if (!shadow && this.argentum$skipMainLayer) {
             this.argentum$skipMainLayer = false;
             this.argentum$advanceShadowed();
+            GlStateManager.color4f(this.argentum$shadowEndRed, this.argentum$shadowEndGreen, this.argentum$shadowEndBlue, this.a);
+            this.argentum$batcher.setColor(this.argentum$shadowEndRed, this.argentum$shadowEndGreen, this.argentum$shadowEndBlue, this.a);
             ci.cancel();
             return;
         }

@@ -58,6 +58,10 @@ public class FontVisualTestScreen extends Screen {
         this.textRenderer.draw("Leak: §cred", x, y + 120, 0xFFFFFFFF);
         this.minecraft.getTextureManager().bind(ICONS);
         this.drawTexture(x + 60, y + 120, 16, 0, 9, 9);
+
+        this.textRenderer.drawWithShadow("Leak: §cred", x, y + 164, 0xFFFFFFFF);
+        this.minecraft.getTextureManager().bind(ICONS);
+        this.drawTexture(x + 60, y + 164, 16, 0, 9, 9);
     }
 
     private void renderHudBatchTest(int x, int y) {

@@ -239,6 +239,18 @@ public final class TextBatcher {
         this.alpha = alpha;
     }
 
+    public float red() {
+        return this.red;
+    }
+
+    public float green() {
+        return this.green;
+    }
+
+    public float blue() {
+        return this.blue;
+    }
+
     public boolean shouldFlushBeforeImmediate(String text) {
         return this.elementBatchDepth > 0 && this.beforeImmediateText != null
                 && text != null && !text.isEmpty()
