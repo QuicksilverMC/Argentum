@@ -157,10 +157,11 @@ final class ShaderOptionsScreen extends Screen {
     }
 
     @Override
-    protected void mouseClicked(final int mouseX, final int mouseY, final int mouseButton) {
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         this.currentMouseButton = mouseButton;
-        for (final ButtonWidget button : this.buttons) {
-            final boolean allowOtherClicks = button instanceof final EntryButton entry && entry.entry instanceof ConfigEntry.Switchable;
+        for (int i = 0; i < this.buttons.size(); i++) {
+            ButtonWidget button = this.buttons.get(i);
+            boolean allowOtherClicks = button instanceof EntryButton entry && entry.entry instanceof ConfigEntry.Switchable;
             if ((allowOtherClicks || mouseButton == 0) && button.mouseClicked(this.minecraft, mouseX, mouseY)) {
                 this.lastClickedButton = button;
                 button.playClickSound(this.minecraft.getSoundManager());
