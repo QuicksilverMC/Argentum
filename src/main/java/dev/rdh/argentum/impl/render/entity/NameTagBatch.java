@@ -122,11 +122,12 @@ public final class NameTagBatch {
 
     public void drawDirect(Runnable draw) {
         this.flush();
+        boolean direct = this.direct;
         this.direct = true;
         try {
             draw.run();
         } finally {
-            this.direct = false;
+            this.direct = direct;
         }
     }
 
