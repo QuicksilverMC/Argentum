@@ -1,5 +1,8 @@
 package dev.rdh.argentum.impl.compat;
 
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.KHRDebug;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -54,6 +57,25 @@ public final class NvidiaWorkarounds {
             }
         } catch (Throwable t) {
             Argentum.LOGGER.error("Failed to apply the NVIDIA driver workaround; expect frame time spikes or crashes on this driver", t);
+        }
+    }
+
+    // newer drivers can enable threaded optimization even when minecraft is hidden, but never with synchronous debug output
+    public static void applyToContext() {
+        if (Platform.get() != Platform.WINDOWS || !Boolean.parseBoolean(System.getProperty("argentum.nvidiaWorkarounds", "true"))) {
+            return;
+        }
+
+        String vendor = GL11.glGetString(GL11.GL_VENDOR);
+        if (vendor == null || !vendor.toUpperCase(Locale.ROOT).contains("NVIDIA")) {
+            return;
+        }
+
+        if (GL.getCapabilities().GL_KHR_debug) {
+            Argentum.LOGGER.warn("Applying workaround: enabling GL_DEBUG_OUTPUT_SYNCHRONOUS so the NVIDIA driver does not enable Threaded Optimization");
+            GL11.glEnable(KHRDebug.GL_DEBUG_OUTPUT_SYNCHRONOUS);
+        } else {
+            Argentum.LOGGER.warn("Cannot force Threaded Optimization off: GL_KHR_debug is not supported");
         }
     }
 

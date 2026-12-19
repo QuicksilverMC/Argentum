@@ -46,6 +46,7 @@ public abstract class MinecraftMixin {
     @Inject(method = "initDisplay", at = @At("RETURN"))
     private void argentum$uninstallNvidiaWorkarounds(CallbackInfo ci) {
         NvidiaWorkarounds.uninstall();
+        NvidiaWorkarounds.applyToContext();
     }
 
     @Inject(method = "init", at = @At("RETURN"))
