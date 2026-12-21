@@ -74,6 +74,11 @@ public final class TextBatcher {
     private final Object2IntOpenHashMap<GeometryKey> shades = new Object2IntOpenHashMap<>(256);
     { this.shades.defaultReturnValue(-1); }
     private int shade;
+    private final Object2ObjectOpenHashMap<String, ShadowText> shadowTexts = new Object2ObjectOpenHashMap<>(256);
+    private ShadowText heldShadow;
+    private float heldX;
+    private float heldY;
+    private int heldColor;
     private String scannedText;
     private boolean scannedCacheable;
     private final Thread owner = Thread.currentThread();
@@ -181,6 +186,7 @@ public final class TextBatcher {
         this.widthCache.clear();
         this.lastWidthText = null;
         this.shades.clear();
+        this.shadowTexts.clear();
         this.asciiObfuscation = null;
         this.unicodeObfuscation = null;
         this.fonts.reset();
@@ -239,16 +245,8 @@ public final class TextBatcher {
         this.alpha = alpha;
     }
 
-    public float red() {
-        return this.red;
-    }
-
-    public float green() {
-        return this.green;
-    }
-
-    public float blue() {
-        return this.blue;
+    private int color() {
+        return Math.round(this.red * 255.0F) << 16 | Math.round(this.green * 255.0F) << 8 | Math.round(this.blue * 255.0F);
     }
 
     public boolean shouldFlushBeforeImmediate(String text) {
@@ -261,30 +259,62 @@ public final class TextBatcher {
         this.beforeImmediateText.run();
     }
 
-    // the gray a shadowed string's glyphs can carry their shadow at, or 0 when it must be drawn as two layers
-    public int shadowShade(String text, int color, int[] colors, boolean unicode) {
-        if (this.vanilla || unicode || !Argentum.CONFIG.fontBatching || color >>> 24 != 0xFF || text.isEmpty()) return 0;
+    // holds a shadow back so it can be drawn together with its text, or returns NaN when it must be drawn now
+    public float holdShadow(String text, int style, float x, float y, int[] colors, boolean unicode) {
+        if (this.vanilla || unicode || !Argentum.CONFIG.fontBatching || this.heldShadow != null
+                || style != 0 || this.alpha != 1.0F || text.isEmpty()) return Float.NaN;
 
-        GeometryKey key = this.lookupKey.set(text, true, -1, color, 0, 0, 0);
+        ShadowText shadow = this.shadowTexts.get(text);
+        if (shadow == null) {
+            shadow = this.scanShadow(text, colors);
+            this.shadowTexts.put(text, shadow);
+            if (this.shadowTexts.size() > WIDTH_CACHE_SIZE) this.shadowTexts.clear();
+        }
+        if (Float.isNaN(shadow.advance)) return Float.NaN;
+
+        this.heldShadow = shadow;
+        this.heldX = x;
+        this.heldY = y;
+        this.heldColor = this.color();
+        this.endStyle = 0;
+        this.endColor = -1;
+        return shadow.advance;
+    }
+
+    public void drawHeldShadow(TextureManager textureManager, int[] colors) {
+        if (this.heldShadow == null) return;
+
+        String text = this.heldShadow.text;
+        float red = this.red;
+        float green = this.green;
+        float blue = this.blue;
+        float alpha = this.alpha;
+        this.heldShadow = null;
+        this.setColor((this.heldColor >> 16) / 255.0F, (this.heldColor >> 8 & 0xFF) / 255.0F, (this.heldColor & 0xFF) / 255.0F, 1.0F);
+        this.begin(text, true, 0, this.heldX, this.heldY, textureManager, colors, false);
+        this.setColor(red, green, blue, alpha);
+    }
+
+    private int shadowShade(ShadowText shadow, int color) {
+        GeometryKey key = this.lookupKey.set(shadow.text, true, -1, color, 0, 0, 0);
         int cached = this.shades.getInt(key);
         if (cached != -1) return cached;
 
-        int shade = this.findShade(text, color, colors);
+        int shade = this.findShade(shadow, color);
         this.shades.put(new GeometryKey(key), shade);
         if (this.shades.size() > WIDTH_CACHE_SIZE) this.shades.clear();
         return shade;
     }
 
-    private int findShade(String text, int color, int[] colors) {
-        IntArrayList pairs = new IntArrayList(4);
-        pairs.add(color & 0xFFFFFF);
-        pairs.add((color & 0xFCFCFC) >> 2);
+    private ShadowText scanShadow(String text, int[] colors) {
+        float advance = 0.0F;
+        IntArrayList pairs = new IntArrayList();
         List<Glyph> glyphs = new ObjectArrayList<>(text.length());
         for (int i = 0; i < text.length(); i++) {
             char character = text.charAt(i);
             if (character == SECTION && i + 1 < text.length()) {
                 int code = FORMATTING.indexOf(Character.toLowerCase(text.charAt(++i)));
-                if (code >= 16 && code < 21) return 0;
+                if (code >= 16 && code < 21) return new ShadowText(text, Float.NaN, null, null);
                 if (code < 16) {
                     int index = code < 0 ? 15 : code;
                     pairs.add(colors[index] & 0xFFFFFF);
@@ -295,17 +325,23 @@ public final class TextBatcher {
             int codepoint = text.codePointAt(i);
             i += Character.charCount(codepoint) - 1;
             Glyph glyph = this.fonts.glyph(codepoint, false);
-            if (!glyph.visible()) continue;
-            if (glyph.unicodePage) return 0;
-            glyphs.add(glyph);
+            if (glyph.visible()) {
+                if (glyph.unicodePage) return new ShadowText(text, Float.NaN, null, null);
+                glyphs.add(glyph);
+            }
+            advance += glyph.advance;
         }
+        return new ShadowText(text, advance, pairs, glyphs);
+    }
 
+    private int findShade(ShadowText shadow, int color) {
         shades:
         for (int shade = Glyph.Shadowed.FIRST_SHADE; shade < Glyph.Shadowed.FIRST_SHADE + 4; shade++) {
-            for (int i = 0; i < pairs.size(); i += 2) {
-                if (!tints(shade, pairs.getInt(i), pairs.getInt(i + 1))) continue shades;
+            if (!tints(shade, color, (color & 0xFCFCFC) >> 2)) continue;
+            for (int i = 0; i < shadow.pairs.size(); i += 2) {
+                if (!tints(shade, shadow.pairs.getInt(i), shadow.pairs.getInt(i + 1))) continue shades;
             }
-            for (Glyph glyph : glyphs) {
+            for (Glyph glyph : shadow.glyphs) {
                 if (this.fonts.bakeShadowed(glyph, shade) == null) return 0;
             }
             return shade;
@@ -323,21 +359,21 @@ public final class TextBatcher {
         return true;
     }
 
-    public float beginShadowed(String text, int shade, float x, float y, TextureManager textureManager,
-            int[] colors, boolean unicode) {
-        this.shade = shade;
-        try {
-            return this.begin(text, false, 0, x, y, textureManager, colors, unicode);
-        } finally {
-            this.shade = 0;
-        }
-    }
-
     public float begin(String text, boolean shadow, int style, float x, float y, TextureManager textureManager,
             int[] colors, boolean unicode) {
         if (text.isEmpty()) return 0.0F;
         if (this.vanilla) return Float.NaN;
 
+        this.shade = 0;
+        if (this.heldShadow != null) {
+            int color = this.color();
+            if (!shadow && !unicode && style == 0 && this.alpha == 1.0F && this.heldX == x + 1.0F && this.heldY == y + 1.0F
+                    && this.heldColor == (color & 0xFCFCFC) >> 2 && this.heldShadow.text.equals(text)) {
+                this.shade = this.shadowShade(this.heldShadow, color);
+            }
+            if (this.shade == 0) this.drawHeldShadow(textureManager, colors);
+            this.heldShadow = null;
+        }
         boolean batching = Argentum.CONFIG.fontBatching;
         this.pendingKey = null;
         this.pendingSegments.clear();
@@ -816,6 +852,8 @@ public final class TextBatcher {
         private int[] vertices;
         private long used;
     }
+
+    private record ShadowText(String text, float advance, IntArrayList pairs, List<Glyph> glyphs) {}
 
     private static final class GeometryKey {
         private String text;

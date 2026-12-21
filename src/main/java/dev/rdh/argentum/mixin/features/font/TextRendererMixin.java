@@ -62,50 +62,11 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     @Shadow
     private boolean strikethrough;
 
-    @Shadow
-    private boolean bidirectional;
-
-    @Shadow
-    private float r;
-
-    @Shadow
-    private float g;
-
-    @Shadow
-    private float b;
-
-    @Shadow
-    private float a;
-
     @Unique
     private final TextBatcher argentum$batcher = new TextBatcher();
 
     @Unique
-    private boolean argentum$shadowPending;
-
-    @Unique
-    private boolean argentum$skipMainLayer;
-
-    @Unique
-    private int argentum$shadowColor;
-
-    @Unique
-    private float argentum$shadowAdvance;
-
-    @Unique
-    private int argentum$shadowEndStyle;
-
-    @Unique
-    private int argentum$shadowEndColor;
-
-    @Unique
-    private float argentum$shadowEndRed;
-
-    @Unique
-    private float argentum$shadowEndGreen;
-
-    @Unique
-    private float argentum$shadowEndBlue;
+    private boolean argentum$drawing;
 
     @Override
     public TextBatcher argentum$getBatcher() {
@@ -134,94 +95,34 @@ public abstract class TextRendererMixin implements TextRendererExtension {
     }
 
     @WrapMethod(method = "draw(Ljava/lang/String;FFIZ)I")
-    private int argentum$drawShadowed(String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
-        boolean pending = this.argentum$shadowPending;
-        boolean skip = this.argentum$skipMainLayer;
-        int shadowColor = this.argentum$shadowColor;
-        float advance = this.argentum$shadowAdvance;
-        int endStyle = this.argentum$shadowEndStyle;
-        int endColor = this.argentum$shadowEndColor;
-        float endRed = this.argentum$shadowEndRed;
-        float endGreen = this.argentum$shadowEndGreen;
-        float endBlue = this.argentum$shadowEndBlue;
-        this.argentum$shadowPending = shadow && text != null;
-        this.argentum$skipMainLayer = false;
+    private int argentum$drawHeldShadow(String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
+        boolean drawing = this.argentum$drawing;
+        this.argentum$drawing = true;
         try {
             return original.call(text, x, y, color, shadow);
         } finally {
-            this.argentum$shadowPending = pending;
-            this.argentum$skipMainLayer = skip;
-            this.argentum$shadowColor = shadowColor;
-            this.argentum$shadowAdvance = advance;
-            this.argentum$shadowEndStyle = endStyle;
-            this.argentum$shadowEndColor = endColor;
-            this.argentum$shadowEndRed = endRed;
-            this.argentum$shadowEndGreen = endGreen;
-            this.argentum$shadowEndBlue = endBlue;
+            this.argentum$drawing = drawing;
+            this.argentum$batcher.drawHeldShadow(this.textureManager, this.colors);
         }
-    }
-
-    @Unique
-    private boolean argentum$drawShadowedLayer(String text) {
-        this.argentum$shadowPending = false;
-        int color = this.argentum$shadowColor;
-        int shade = this.argentum$batcher.shadowShade(text, color, this.colors, this.unicode);
-        if (shade == 0) return false;
-
-        float red = (color >> 16 & 0xFF) / 255.0F;
-        float green = (color >> 8 & 0xFF) / 255.0F;
-        float blue = (color & 0xFF) / 255.0F;
-        float alpha = (color >>> 24) / 255.0F;
-        GlStateManager.color4f(red, green, blue, alpha);
-        this.argentum$batcher.setColor(red, green, blue, alpha);
-        float advance = this.argentum$batcher.beginShadowed(text, shade, this.x - 1.0F, this.y - 1.0F, this.textureManager,
-                this.colors, this.unicode);
-        this.argentum$shadowAdvance = advance;
-        this.argentum$shadowEndStyle = this.argentum$batcher.endStyle();
-        this.argentum$shadowEndColor = this.argentum$batcher.endColor();
-        this.argentum$shadowEndRed = this.argentum$batcher.red();
-        this.argentum$shadowEndGreen = this.argentum$batcher.green();
-        this.argentum$shadowEndBlue = this.argentum$batcher.blue();
-        this.argentum$skipMainLayer = true;
-        this.argentum$advanceShadowed();
-        return true;
-    }
-
-    @Unique
-    private void argentum$advanceShadowed() {
-        this.x += this.argentum$shadowAdvance;
-        this.argentum$setStyle(this.argentum$shadowEndStyle);
-        if (this.argentum$shadowEndColor != -1) this.color = this.argentum$shadowEndColor;
     }
 
     @Inject(method = "drawLayer(Ljava/lang/String;FFIZ)I", at = @At("HEAD"))
     private void argentum$flushBeforeImmediateText(String text, float x, float y, int color, boolean shadow,
             CallbackInfoReturnable<Integer> cir) {
-        if (shadow && this.argentum$shadowPending) {
-            this.argentum$shadowColor = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
-        }
         if (this.argentum$batcher.shouldFlushBeforeImmediate(text)) {
             this.argentum$batcher.runBeforeImmediateText();
         }
     }
 
-    @Inject(method = "drawLayer(Ljava/lang/String;Z)V", at = @At("HEAD"), cancellable = true)
+    // high order so cancelling won't skip other mods' hooks
+    @Inject(method = "drawLayer(Ljava/lang/String;Z)V", at = @At("HEAD"), cancellable = true, order = 2000)
     private void argentum$beginLayer(String text, boolean shadow, CallbackInfo ci) {
-        if (shadow && this.argentum$shadowPending && this.argentum$drawShadowedLayer(text)) {
-            ci.cancel();
-            return;
+        int style = this.argentum$style();
+        float advance = shadow && this.argentum$drawing
+                ? this.argentum$batcher.holdShadow(text, style, this.x, this.y, this.colors, this.unicode) : Float.NaN;
+        if (Float.isNaN(advance)) {
+            advance = this.argentum$batcher.begin(text, shadow, style, this.x, this.y, this.textureManager, this.colors, this.unicode);
         }
-        if (!shadow && this.argentum$skipMainLayer) {
-            this.argentum$skipMainLayer = false;
-            this.argentum$advanceShadowed();
-            GlStateManager.color4f(this.argentum$shadowEndRed, this.argentum$shadowEndGreen, this.argentum$shadowEndBlue, this.a);
-            this.argentum$batcher.setColor(this.argentum$shadowEndRed, this.argentum$shadowEndGreen, this.argentum$shadowEndBlue, this.a);
-            ci.cancel();
-            return;
-        }
-
-        float advance = this.argentum$batcher.begin(text, shadow, this.argentum$style(), this.x, this.y, this.textureManager,
-                this.colors, this.unicode);
         if (!Float.isNaN(advance)) {
             this.x += advance;
             this.argentum$setStyle(this.argentum$batcher.endStyle());
