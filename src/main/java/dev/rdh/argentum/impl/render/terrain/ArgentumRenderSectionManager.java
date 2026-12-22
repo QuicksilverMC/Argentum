@@ -19,6 +19,7 @@ import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderInterface;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderComponent;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderOptions;
 import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderTextureSlot;
+import org.embeddedt.embeddium.impl.render.chunk.terrain.TerrainRenderPass;
 import org.embeddedt.embeddium.impl.render.chunk.terrain.sampling.TerrainSampling;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
 import org.embeddedt.embeddium.impl.render.viewport.Viewport;
@@ -43,7 +44,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.render.texture.TextureAtlasSprite;
 import net.minecraft.world.World;
 
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 public class ArgentumRenderSectionManager extends RenderSectionManager {
     private final World world;
@@ -189,6 +194,7 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
 
     private static class ChunkRenderer extends DefaultChunkRenderer {
         private final ChunkProgramCache cache;
+        private final Map<TerrainRenderPass, Map<ChunkFogMode, GlProgram<ChunkShaderInterface>>> passPrograms = new Reference2ReferenceOpenHashMap<>();
 
         public ChunkRenderer(RenderDevice device, RenderPassConfiguration<?> renderPassConfiguration, ChunkProgramCache cache) {
             super(device, renderPassConfiguration, ArgentumFogService.INSTANCE, ArgentumGlStateService.INSTANCE);
@@ -209,11 +215,20 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
             };
         }
 
+        // hashing ChunkShaderOptions walks every field of the pass, which is too slow to do for each pass of each frame
+        // the sampling is not part of the key because it never changes for a pass of this renderer
         @Override
         protected GlProgram<ChunkShaderInterface> compileProgram(ChunkShaderOptions options) {
-            TerrainSampling sampling = RenderPassConfigurationBuilder.samplingFor(options.pass(), options.sampling());
-            return super.compileProgram(sampling == options.sampling() ? options
-                    : new ChunkShaderOptions(options.components(), options.pass(), sampling));
+            ChunkFogMode fogMode = (ChunkFogMode)options.components().getFirst();
+            Map<ChunkFogMode, GlProgram<ChunkShaderInterface>> programs = this.passPrograms.computeIfAbsent(options.pass(), _ -> new EnumMap<>(ChunkFogMode.class));
+            GlProgram<ChunkShaderInterface> program = programs.get(fogMode);
+            if (program == null) {
+                TerrainSampling sampling = RenderPassConfigurationBuilder.samplingFor(options.pass(), options.sampling());
+                program = super.compileProgram(sampling == options.sampling() ? options
+                        : new ChunkShaderOptions(options.components(), options.pass(), sampling));
+                programs.put(fogMode, program);
+            }
+            return program;
         }
 
         @Override

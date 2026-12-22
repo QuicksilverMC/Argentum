@@ -423,12 +423,14 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         int count;
         try {
             this.renderingBlockEntities = true;
+            this.endPortalRenderer.begin(this);
             count = super.renderBlockEntities(partialTicks);
         } catch (RuntimeException | Error exception) {
             this.entityInstancing.discardBatch();
             throw exception;
         } finally {
             this.renderingBlockEntities = false;
+            this.endPortalRenderer.end();
         }
         if (batching) {
             RenderDevice.enterManagedCode();
@@ -446,7 +448,6 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     @Override
     protected void renderBlockEntityList(List<BlockEntity> list, boolean global, Float partialTicksBoxed) {
         float partialTicks = partialTicksBoxed;
-        this.endPortalRenderer.begin(list);
         Viewport viewport = global && !this.isInShadowPass() ? this.currentViewport : null;
         for (int i = 0; i < list.size(); i++) {
             var blockEntity = list.get(i);
@@ -464,7 +465,6 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
                 }
             }
         }
-        this.endPortalRenderer.end();
     }
 
     private static boolean isBeamVisible(BlockPos pos, Viewport viewport) {
