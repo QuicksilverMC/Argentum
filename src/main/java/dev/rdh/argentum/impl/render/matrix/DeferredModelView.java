@@ -61,8 +61,12 @@ public final class DeferredModelView {
         return this.matrices;
     }
 
+    public boolean mirrors() {
+        return this.active && !this.lost;
+    }
+
     public boolean tracks() {
-        return this.active && !this.lost && this.owner.matrixMode() == GL11.GL_MODELVIEW;
+        return this.mirrors() && this.owner.matrixMode() == GL11.GL_MODELVIEW;
     }
 
     public boolean defers() {
