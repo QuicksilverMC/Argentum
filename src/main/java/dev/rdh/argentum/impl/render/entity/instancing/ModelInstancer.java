@@ -98,7 +98,7 @@ public final class ModelInstancer {
     }
 
     boolean hasInstances() {
-        return this.batchActive && this.instanceCount != 0;
+        return this.instanceCount != 0;
     }
 
     /** Starts the next batch in the middle of an entity, whose shader ID the flush may have replaced. */

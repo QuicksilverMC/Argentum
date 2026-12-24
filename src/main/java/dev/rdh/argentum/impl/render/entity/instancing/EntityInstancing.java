@@ -197,7 +197,8 @@ public final class EntityInstancing {
     public boolean beginLayerRender(Object layer, LivingEntity entity) {
         if (this.layerDepth++ == 0) this.layerBlended = false;
         IntOpenHashSet blended = this.blendedLayers.get(layer.getClass());
-        if (blended == null || !blended.contains(entity.getNetworkId()) || this.isShadowPass() || !this.backend.hasInstances()) {
+        if (blended == null || !blended.contains(entity.getNetworkId()) || this.isShadowPass()
+                || !this.isBatchActive() || !this.backend.hasInstances()) {
             return false;
         }
         this.flushBehind(entity);
