@@ -122,6 +122,13 @@ public final class EmissiveTextures {
         return previous;
     }
 
+    /** Like {@link #beginRender}, but for draws whose textures should be left alone. */
+    public int suspendRender() {
+        int previous = this.beginRender();
+        this.rendering = false;
+        return previous;
+    }
+
     public boolean hasEmissive() {
         return this.hasEmissive;
     }

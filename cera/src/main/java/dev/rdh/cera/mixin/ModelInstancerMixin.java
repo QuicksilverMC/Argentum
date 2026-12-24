@@ -8,6 +8,7 @@ import dev.rdh.argentum.impl.render.entity.instancing.InstanceKind;
 import dev.rdh.argentum.impl.render.entity.instancing.InstanceRenderPass;
 import dev.rdh.argentum.impl.render.entity.instancing.ModelInstancer;
 import dev.rdh.cera.entity.EntityContext;
+import dev.rdh.cera.modules.EmissiveTextures;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resource.model.BakedModel;
@@ -30,16 +31,20 @@ public abstract class ModelInstancerMixin {
     @Shadow
     public abstract boolean submit(InstanceGeometry geometry, Identifier texture, InstanceRenderPass pass, Matrix4f matrix, int packedLight, Vector4fc color, float effectTime, Vector4fc overlayColor, BoxTemplate box, InstanceKind kind, int id);
 
-    // the batch can be drawn in the middle of an entity, which must not pick the variants of the textures in it
+    // the batch can be drawn in the middle of an entity, which must not pick the variants of the textures in it or
+    // count their emissive textures as its own
     @WrapMethod(method = "flush")
     private ModelInstancer.BatchStats cera$flushWithoutEntity(CommandList commandList, Operation<ModelInstancer.BatchStats> original) {
         EntityContext context = Minecraft.getInstance().getEntityRenderDispatcher().cera$getEntityContext();
+        EmissiveTextures emissive = Minecraft.getInstance().getTextureManager().cera$getEmissiveTextures();
         Entity entity = context.current();
+        int rendering = emissive.suspendRender();
         context.begin(null);
         try {
             return original.call(commandList);
         } finally {
             context.begin(entity);
+            emissive.endRender(rendering);
         }
     }
 
