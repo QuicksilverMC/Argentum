@@ -56,6 +56,7 @@ public final class ModelInstancer {
     private boolean standardAttributes;
     private boolean shadowPass;
     private int frame;
+    private int textureFrame;
     private int selectedFrame = -1;
     private int selectedTextureLayer;
     private InstanceKind selectedKind;
@@ -75,6 +76,7 @@ public final class ModelInstancer {
 
         this.instanceCount = 0;
         this.frame++;
+        this.textureFrame++;
         this.batchActive = true;
         this.drawTarget = Minecraft.getInstance().argentum$getInstanceDrawTarget();
         this.standardAttributes = this.drawTarget != null && this.drawTarget.active();
@@ -103,7 +105,10 @@ public final class ModelInstancer {
 
     /** Starts the next batch in the middle of an entity, whose shader ID the flush may have replaced. */
     void resumeBatch(int entityId) {
+        // many batches in one frame would keep evicting and copying each other's textures
+        int textureFrame = this.textureFrame;
         if (this.beginBatch() && this.standardAttributes) this.drawTarget.beginDraw(InstanceKind.ENTITY, entityId);
+        this.textureFrame = textureFrame;
     }
 
     public ModelGeometry model(Model model) {
@@ -385,7 +390,7 @@ public final class ModelInstancer {
         TextureArrayManager.Selection selection = null;
         if (this.textureArraysSupported && !this.standardAttributes && !TextureAtlas.BLOCKS_LOCATION.equals(texture)) {
             try {
-                selection = this.textureArrays.select(texture, this.frame);
+                selection = this.textureArrays.select(texture, this.textureFrame);
             } catch (RuntimeException exception) {
                 this.textureArraysSupported = false;
                 Argentum.LOGGER.warn("Texture arrays disabled after a copy failure", exception);
