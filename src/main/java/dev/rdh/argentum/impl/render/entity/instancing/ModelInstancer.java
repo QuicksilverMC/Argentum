@@ -70,13 +70,22 @@ public final class ModelInstancer {
     private ArrowGeometry arrowGeometry;
 
     public boolean beginBatch() {
+        if (!this.startBatch()) {
+            return false;
+        }
+        this.textureFrame++;
+        this.batcher.expireIdle();
+        return true;
+    }
+
+    // a frame can have many batches, so nothing in here may age the caches
+    private boolean startBatch() {
         if (!this.initialize()) {
             return false;
         }
 
         this.instanceCount = 0;
         this.frame++;
-        this.textureFrame++;
         this.batchActive = true;
         this.drawTarget = Minecraft.getInstance().argentum$getInstanceDrawTarget();
         this.standardAttributes = this.drawTarget != null && this.drawTarget.active();
@@ -105,10 +114,7 @@ public final class ModelInstancer {
 
     /** Starts the next batch in the middle of an entity, whose shader ID the flush may have replaced. */
     void resumeBatch(int entityId) {
-        // many batches in one frame would keep evicting and copying each other's textures
-        int textureFrame = this.textureFrame;
-        if (this.beginBatch() && this.standardAttributes) this.drawTarget.beginDraw(InstanceKind.ENTITY, entityId);
-        this.textureFrame = textureFrame;
+        if (this.startBatch() && this.standardAttributes) this.drawTarget.beginDraw(InstanceKind.ENTITY, entityId);
     }
 
     public ModelGeometry model(Model model) {
