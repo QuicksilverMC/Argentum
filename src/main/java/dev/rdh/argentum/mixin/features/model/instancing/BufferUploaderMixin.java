@@ -11,8 +11,8 @@ import dev.rdh.argentum.impl.render.entity.instancing.EntityInstancing;
 @Mixin(BufferUploader.class)
 public abstract class BufferUploaderMixin {
     @Inject(method = "end", at = @At("HEAD"))
-    private void argentum$applyDeferredTexture(BufferBuilder builder, CallbackInfo ci) {
+    private void argentum$beforeDraw(BufferBuilder builder, CallbackInfo ci) {
         EntityInstancing instancing = EntityInstancing.current();
-        if (instancing != null) instancing.applyDeferredTexture();
+        if (instancing != null) instancing.beforeImmediateDraw();
     }
 }

@@ -97,6 +97,15 @@ public final class ModelInstancer {
         return this.batchActive;
     }
 
+    boolean hasInstances() {
+        return this.batchActive && this.instanceCount != 0;
+    }
+
+    /** Starts the next batch in the middle of an entity, whose shader ID the flush may have replaced. */
+    void resumeBatch(int entityId) {
+        if (this.beginBatch() && this.standardAttributes) this.drawTarget.beginDraw(InstanceKind.ENTITY, entityId);
+    }
+
     public ModelGeometry model(Model model) {
         return this.batcher.model(model);
     }

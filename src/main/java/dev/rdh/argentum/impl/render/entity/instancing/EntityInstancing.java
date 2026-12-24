@@ -4,6 +4,8 @@ import dev.rdh.argentum.impl.Argentum;
 import dev.rdh.argentum.impl.render.matrix.ModelViewDeferral;
 import dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer;
 
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.render.block.entity.BannerRenderer;
@@ -19,12 +21,14 @@ import net.minecraft.client.resource.model.BakedModel;
 import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.living.LivingEntity;
 import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.resource.Identifier;
 import org.embeddedt.embeddium.impl.gl.device.CommandList;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.system.MemoryStack;
 
 import java.util.ArrayDeque;
 
@@ -55,6 +59,8 @@ public final class EntityInstancing {
 
     private boolean overlayPassDetected;
     private int layerDepth;
+    private boolean layerBlended;
+    private final Reference2ObjectOpenHashMap<Class<?>, IntOpenHashSet> blendedLayers = new Reference2ObjectOpenHashMap<>();
     private int displayEntityDepth;
 
     public boolean overlayPassDetected() {
@@ -187,12 +193,70 @@ public final class EntityInstancing {
         this.displayEntityDepth--;
     }
 
-    public void beginLayerRender() {
-        this.layerDepth++;
+    /** {@return whether this had to draw the batch} */
+    public boolean beginLayerRender(Object layer, LivingEntity entity) {
+        if (this.layerDepth++ == 0) this.layerBlended = false;
+        IntOpenHashSet blended = this.blendedLayers.get(layer.getClass());
+        if (blended == null || !blended.contains(entity.getNetworkId()) || this.isShadowPass() || !this.backend.hasInstances()) {
+            return false;
+        }
+        this.flushBehind(entity);
+        return true;
     }
 
-    public void endLayerRender() {
+    public void endLayerRender(Object layer, LivingEntity entity) {
         this.layerDepth--;
+        if (this.layerBlended && EntityLayerSupport.pass(layer, entity) == null) {
+            this.blendedLayers.computeIfAbsent(layer.getClass(), ignored -> new IntOpenHashSet()).add(entity.getNetworkId());
+        }
+    }
+
+    // A layer we can't capture draws right away, while the bodies wait for the end of the batch. If it blends, they have
+    // to be there first: it would blend with whatever is behind them, and its depth would cut them out. The layer's own
+    // state is no place to draw the batch in, so this goes by whether the layer has blended on this entity before.
+    private void flushBehind(LivingEntity entity) {
+        this.applyDeferredTexture();
+        ModelViewDeferral.loadCurrent();
+        EntityCapture capture = this.activeCapture;
+        GlStateManager.Color color = GlStateManager.COLOR;
+        float red = color.r;
+        float green = color.g;
+        float blue = color.b;
+        float alpha = color.a;
+        boolean blend = GlStateManager.BLEND.state.enabled;
+        boolean cull = GlStateManager.CULL.state.enabled;
+        int unit = GlStateManager.texture;
+        int texture = GlStateManager.TEXTURES[0].texture;
+        ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instance();
+
+        this.activeCapture = null;
+        GL11.glPushAttrib(GL11.GL_CURRENT_BIT);
+        GL11.glPushMatrix();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            GL11.glLoadMatrixf(renderer.createChunkRenderMatrices().modelView().get(stack.mallocFloat(16)));
+            renderer.flushEntityBatch();
+        } finally {
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+            this.activeCapture = capture;
+        }
+        this.backend.resumeBatch(this.idOf(entity));
+
+        color.r = red;
+        color.g = green;
+        color.b = blue;
+        color.a = alpha;
+        if (blend) GlStateManager.enableBlend();
+        if (!cull) GlStateManager.disableCull();
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0);
+        GlStateManager.bindTexture(texture);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);
+    }
+
+    /** Called before a draw that doesn't go through the batch. */
+    public void beforeImmediateDraw() {
+        this.applyDeferredTexture();
+        if (this.layerDepth > 0 && GlStateManager.BLEND.state.enabled) this.layerBlended = true;
     }
 
     public boolean recordArrow(ArrowEntity arrow, double x, double y, double z, float tickDelta,
@@ -251,6 +315,7 @@ public final class EntityInstancing {
         this.applyDeferredTexture();
         this.resetCaptures();
         this.nameTags.clear();
+        this.blendedLayers.clear();
         this.backend.discardBatch();
     }
 
