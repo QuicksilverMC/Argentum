@@ -68,7 +68,8 @@ public final class OptifineCosmetics {
 
     private List<Cosmetic> loadCosmetics(String name) {
         try {
-            JsonObject config = Json.object(json("users/" + name + ".cfg"));
+            // optifine.net returns 403 for /users/, and s.optifine.net has no https
+            JsonObject config = Json.object(json("http://s.optifine.net/users/" + name + ".cfg"));
             JsonArray items = config == null ? null : config.getAsJsonArray("items");
             if (items == null) return List.of();
             List<Cosmetic> cosmetics = new ArrayList<>();
@@ -89,7 +90,7 @@ public final class OptifineCosmetics {
         if (type == null) return null;
         String modelPath = Json.string(item, "model");
         if (modelPath == null) modelPath = "items/" + type + "/model.cfg";
-        JsonObject model = Json.object(json(modelPath));
+        JsonObject model = Json.object(json(SERVER + "/" + modelPath));
         if (model == null || !"PlayerItem".equals(Json.string(model, "type"))) return null;
         int[] textureSize = Json.ints(model.get("textureSize"), 2);
         if (textureSize == null || !model.has("models")) return null;
@@ -99,7 +100,7 @@ public final class OptifineCosmetics {
         if (!playerTexture) {
             String texturePath = Json.string(item, "texture");
             if (texturePath == null) texturePath = "items/" + type + "/users/" + player + ".png";
-            image = ImageIO.read(new ByteArrayInputStream(bytes(texturePath)));
+            image = ImageIO.read(new ByteArrayInputStream(bytes(SERVER + "/" + texturePath)));
             if (image == null) return null;
         }
 
@@ -130,12 +131,12 @@ public final class OptifineCosmetics {
         return slash < 0 ? "" : path.substring(0, slash);
     }
 
-    private static JsonElement json(String path) throws IOException {
-        return JsonParser.parseString(new String(bytes(path), StandardCharsets.UTF_8));
+    private static JsonElement json(String url) throws IOException {
+        return JsonParser.parseString(new String(bytes(url), StandardCharsets.UTF_8));
     }
 
-    private static byte[] bytes(String path) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) URI.create(SERVER + "/" + path).toURL()
+    private static byte[] bytes(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL()
                 .openConnection(Minecraft.getInstance().getNetworkProxy());
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(5000);
