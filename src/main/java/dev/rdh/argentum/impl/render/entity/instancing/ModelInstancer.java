@@ -56,6 +56,7 @@ public final class ModelInstancer {
     private boolean standardAttributes;
     private boolean shadowPass;
     private int frame;
+    private int textureFrame;
     private int selectedFrame = -1;
     private int selectedTextureLayer;
     private InstanceKind selectedKind;
@@ -69,6 +70,16 @@ public final class ModelInstancer {
     private ArrowGeometry arrowGeometry;
 
     public boolean beginBatch() {
+        if (!this.startBatch()) {
+            return false;
+        }
+        this.textureFrame++;
+        this.batcher.expireIdle();
+        return true;
+    }
+
+    // a frame can have many batches, so nothing in here may age the caches
+    private boolean startBatch() {
         if (!this.initialize()) {
             return false;
         }
@@ -95,6 +106,15 @@ public final class ModelInstancer {
 
     public boolean isBatchActive() {
         return this.batchActive;
+    }
+
+    boolean hasInstances() {
+        return this.instanceCount != 0;
+    }
+
+    /** Starts the next batch in the middle of an entity, whose shader ID the flush may have replaced. */
+    void resumeBatch(int entityId) {
+        if (this.startBatch() && this.standardAttributes) this.drawTarget.beginDraw(InstanceKind.ENTITY, entityId);
     }
 
     public ModelGeometry model(Model model) {
@@ -376,7 +396,7 @@ public final class ModelInstancer {
         TextureArrayManager.Selection selection = null;
         if (this.textureArraysSupported && !this.standardAttributes && !TextureAtlas.BLOCKS_LOCATION.equals(texture)) {
             try {
-                selection = this.textureArrays.select(texture, this.frame);
+                selection = this.textureArrays.select(texture, this.textureFrame);
             } catch (RuntimeException exception) {
                 this.textureArraysSupported = false;
                 Argentum.LOGGER.warn("Texture arrays disabled after a copy failure", exception);

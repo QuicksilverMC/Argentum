@@ -49,10 +49,15 @@ final class InstanceBatcher {
     }
 
     void clear() {
-        this.textures.values().forEach(map -> map.values().removeIf(TextureBatch::expire));
-        this.arrayTextures.values().forEach(map -> map.values().forEach(TextureBatch::clear));
-        this.queued.values().forEach(List::clear);
+        for (List<TextureBatch> batches : this.queued.values()) {
+            batches.forEach(TextureBatch::clear);
+            batches.clear();
+        }
         Arrays.fill(this.itemGlintCaptured, false);
+    }
+
+    void expireIdle() {
+        this.textures.values().forEach(map -> map.values().removeIf(batch -> !batch.queued && ++batch.idleFrames > 600));
     }
 
     void captureItemGlintMatrix(int pass, Matrix4fc matrix) {
@@ -95,6 +100,7 @@ final class InstanceBatcher {
     private TextureBatch queue(TextureBatch batch, InstanceRenderPass pass) {
         if (!batch.queued) {
             batch.queued = true;
+            batch.idleFrames = 0;
             this.queued.get(pass).add(batch);
         }
         return batch;
@@ -432,7 +438,7 @@ final class InstanceBatcher {
         private final Reference2ObjectLinkedOpenHashMap<InstanceGeometry, Instances> parts = new Reference2ObjectLinkedOpenHashMap<>();
         private int count;
         private boolean queued;
-        private int idleFlushes;
+        private int idleFrames;
 
         private TextureBatch(Identifier texture, TextureArrayManager.Pool pool, InstanceKind kind, int id) {
             this.texture = texture;
@@ -445,12 +451,6 @@ final class InstanceBatcher {
             this.parts.values().forEach(Instances::clear);
             this.count = 0;
             this.queued = false;
-        }
-
-        private boolean expire() {
-            this.idleFlushes = this.queued ? 0 : this.idleFlushes + 1;
-            this.clear();
-            return this.idleFlushes > 600;
         }
 
         void add(InstanceGeometry geometry, Matrix4f matrix, float u, float v, int layer,

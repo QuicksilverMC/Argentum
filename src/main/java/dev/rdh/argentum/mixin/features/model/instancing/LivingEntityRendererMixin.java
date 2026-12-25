@@ -194,17 +194,20 @@ public abstract class LivingEntityRendererMixin {
     private void celeritas$captureLayer(EntityRenderLayer<LivingEntity> layer, LivingEntity entity,
             float walkAnimationProgress, float walkAnimationSpeed, float tickDelta, float bob,
             float yaw, float pitch, float scale, Operation<Void> original) {
+        EntityInstancing instancing = EntityInstancing.current();
         EntityCapture active = EntityCapture.current();
+        if (instancing != null && instancing.beginLayerRender(layer, entity) && active == null) {
+            // drawing the batch resets the entity color a shader pack gets
+            this.setupOverlayColor(entity, tickDelta, layer.colorsWhenDamaged());
+        }
         boolean capture = active != null && active.beginLayer(layer, entity);
         boolean immediate = active != null && !capture;
         if (immediate) this.argentum$beginImmediate(active.overlay(), entity);
-        EntityInstancing instancing = EntityInstancing.current();
-        if (instancing != null) instancing.beginLayerRender();
         try {
             original.call(layer, entity, walkAnimationProgress, walkAnimationSpeed, tickDelta, bob, yaw, pitch, scale);
         } finally {
             if (immediate) active.overlay().endImmediate();
-            if (instancing != null) instancing.endLayerRender();
+            if (instancing != null) instancing.endLayerRender(layer, entity);
             if (capture) {
                 active.endLayer();
             }

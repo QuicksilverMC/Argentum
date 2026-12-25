@@ -17,9 +17,9 @@ public abstract class GlStateManagerMixin {
     }
 
     @Inject(method = "callList", at = @At("HEAD"))
-    private static void argentum$applyDeferredTexture(int list, CallbackInfo ci) {
+    private static void argentum$beforeList(int list, CallbackInfo ci) {
         EntityInstancing instancing = EntityInstancing.current();
-        if (instancing != null) instancing.applyDeferredTexture();
+        if (instancing != null) instancing.beforeImmediateDraw();
     }
 
     @Inject(method = "matrixMode", at = @At("HEAD"))

@@ -219,7 +219,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         this.entityInstancing.resumeBatch();
     }
 
-    private void flushEntityBatch() {
+    public void flushEntityBatch() {
         RenderDevice.enterManagedCode();
         try (CommandList commandList = RenderDevice.INSTANCE.createCommandList()) {
             this.entityInstancing.flush(commandList);
