@@ -11,6 +11,7 @@ import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 import org.objectweb.asm.*;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,6 +23,12 @@ import java.nio.FloatBuffer;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+    @Shadow
+    public abstract void enableLightMap();
+
+    @Shadow
+    public abstract void disableLightMap();
+
     @Unique
     private static boolean cera$active() {
         return Minecraft.getInstance().cera$getShaderEngine().isInitializedImpl();
@@ -141,6 +148,9 @@ public abstract class GameRendererMixin {
             engine.graph()
                   .moveTo(Node.RenderLast);
             engine.finishRenderFinal();
+            // composite passes leave their own texture on the lightmap unit
+            this.enableLightMap();
+            this.disableLightMap();
         }
     }
 
