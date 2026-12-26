@@ -34,8 +34,8 @@ public abstract class MinecraftMixin {
     public ClientWorld world;
 
     @Inject(method = "initDisplay", at = @At("HEAD"))
-    private void argentum$installNvidiaWorkarounds(CallbackInfo ci) {
-        NvidiaWorkarounds.install();
+    private void argentum$nvidiaWorkaroundsBeforeContext(CallbackInfo ci) {
+        NvidiaWorkarounds.beforeContext();
     }
 
     @Inject(method = "initDisplayMode", at = @At("HEAD"))
@@ -44,8 +44,8 @@ public abstract class MinecraftMixin {
     }
 
     @Inject(method = "initDisplay", at = @At("RETURN"))
-    private void argentum$uninstallNvidiaWorkarounds(CallbackInfo ci) {
-        NvidiaWorkarounds.uninstall();
+    private void argentum$nvidiaWorkaroundsAfterContext(CallbackInfo ci) {
+        NvidiaWorkarounds.afterContext();
     }
 
     @Inject(method = "init", at = @At("RETURN"))
