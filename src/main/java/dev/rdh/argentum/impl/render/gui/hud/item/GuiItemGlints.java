@@ -70,8 +70,6 @@ final class GuiItemGlints {
         GlStateManager.activeTexture(GLX.GL_TEXTURE1);
         GlStateManager.enableTexture();
         int lightmap = GlStateManager.TEXTURES[1].texture;
-        // Cera's shader passes reset the cached bindings to -1
-        if (lightmap == -1) lightmap = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         Minecraft.getInstance().getTextureManager().bind(TEXTURE);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 
@@ -83,7 +81,6 @@ final class GuiItemGlints {
         } finally {
             GlStateManager.popMatrix();
             GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-            // Vanilla draws GUI entities and name tags with this unit enabled without binding the lightmap again
             GlStateManager.bindTexture(lightmap);
             GlStateManager.disableTexture();
             GlStateManager.activeTexture(GLX.GL_TEXTURE0);
