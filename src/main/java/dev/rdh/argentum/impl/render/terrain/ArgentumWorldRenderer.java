@@ -242,9 +242,9 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
 
         Objects.requireNonNull(viewEntity, "Client must have view entity");
 
-        double x = viewEntity.lastX + (viewEntity.x - viewEntity.lastX) * ticks;
-        double y = viewEntity.lastY + (viewEntity.y - viewEntity.lastY) * ticks + (double) viewEntity.getEyeHeight();
-        double z = viewEntity.lastZ + (viewEntity.z - viewEntity.lastZ) * ticks;
+        double x = viewEntity.prevX + (viewEntity.x - viewEntity.prevX) * ticks;
+        double y = viewEntity.prevY + (viewEntity.y - viewEntity.prevY) * ticks + (double) viewEntity.getEyeHeight();
+        double z = viewEntity.prevZ + (viewEntity.z - viewEntity.prevZ) * ticks;
 
         float pitch = viewEntity.pitch;
         float yaw = viewEntity.yaw;
