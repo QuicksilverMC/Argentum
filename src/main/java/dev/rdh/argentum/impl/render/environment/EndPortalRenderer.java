@@ -49,10 +49,11 @@ public final class EndPortalRenderer {
     private static final int COLLECT = 1;
     private static final int RECORD = 2;
 
+    private final ArgentumWorldRenderer worldRenderer;
     private final Int2ObjectMap<GlProgram<PortalShader>> programs = new Int2ObjectOpenHashMap<>();
     private final Int2BooleanMap verdicts = new Int2BooleanOpenHashMap();
     private final ReferenceOpenHashSet<BlockEntity> handled = new ReferenceOpenHashSet<>();
-    private final List<BlockEntity> group = new ObjectArrayList<>();
+    private final List<BlockEntity> portals = new ObjectArrayList<>();
     private final Recording recorded = new Recording();
     private final Recording checked = new Recording();
     private final FloatBuffer scratch = BufferUtils.createFloatBuffer(16);
@@ -84,7 +85,6 @@ public final class EndPortalRenderer {
     private boolean fogSupported;
     private boolean lightChecked;
     private boolean lightValid;
-    private List<BlockEntity> list;
 
     private BlockEntity[] targets = new BlockEntity[16];
     private double[] targetX = new double[16];
@@ -114,6 +114,10 @@ public final class EndPortalRenderer {
     private boolean drawing;
     private boolean failed;
 
+    public EndPortalRenderer(ArgentumWorldRenderer worldRenderer) {
+        this.worldRenderer = worldRenderer;
+    }
+
     public static EndPortalRenderer active() {
         ArgentumWorldRenderer renderer = ArgentumWorldRenderer.instanceNullable();
         return renderer == null || renderer.getEndPortalRenderer().mode == IDLE ? null : renderer.getEndPortalRenderer();
@@ -124,34 +128,32 @@ public final class EndPortalRenderer {
         return renderer != null && renderer.mode == RECORD && !renderer.drawing ? renderer : null;
     }
 
-    public void begin(List<BlockEntity> list) {
-        this.list = list;
-        this.handled.clear();
-    }
-
     public void end() {
-        this.list = null;
+        this.portals.clear();
         this.handled.clear();
+        Arrays.fill(this.targets, null);
     }
 
     public boolean render(BlockEntity entity, float tickDelta) {
-        if (!(entity instanceof EndPortalBlockEntity) || this.list == null || this.mode != IDLE) return false;
+        if (!(entity instanceof EndPortalBlockEntity) || this.mode != IDLE) return false;
         if (this.handled.contains(entity)) return true;
         if (!Argentum.CONFIG.fasterEndPortals || this.failed) return false;
-        int y = entity.getPos().getY();
-        this.group.clear();
-        for (BlockEntity other : this.list) {
-            if (other instanceof EndPortalBlockEntity && other.getPos().getY() == y && this.handled.add(other)) this.group.add(other);
+        if (this.portals.isEmpty()) {
+            this.worldRenderer.forEachVisibleBlockEntity(other -> {
+                if (other instanceof EndPortalBlockEntity && !other.isRemoved()) this.portals.add(other);
+            });
         }
-        this.renderGroup(y, tickDelta);
-        return true;
+        this.renderGroup(entity.getPos().getY(), tickDelta);
+        return this.handled.contains(entity);
     }
 
     private void renderGroup(int y, float tickDelta) {
         this.targetCount = 0;
         this.mode = COLLECT;
         try {
-            for (BlockEntity entity : this.group) BlockEntityRenderDispatcher.INSTANCE.render(entity, tickDelta, -1);
+            for (BlockEntity entity : this.portals) {
+                if (entity.getPos().getY() == y && this.handled.add(entity)) BlockEntityRenderDispatcher.INSTANCE.render(entity, tickDelta, -1);
+            }
         } finally {
             this.mode = IDLE;
         }

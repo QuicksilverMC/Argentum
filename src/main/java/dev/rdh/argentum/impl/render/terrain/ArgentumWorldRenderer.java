@@ -64,7 +64,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     private final EntityInstancing entityInstancing = new EntityInstancing(this.modelInstancer, this.modelViewDeferral);
     private final WeatherRenderer weatherRenderer = new WeatherRenderer();
     private final ArgentumCloudRenderer cloudRenderer = new ArgentumCloudRenderer(this);
-    private final EndPortalRenderer endPortalRenderer = new EndPortalRenderer();
+    private final EndPortalRenderer endPortalRenderer = new EndPortalRenderer(this);
     private final ChunkProgramCache chunkPrograms = new ChunkProgramCache();
 
     private ChunkRenderMatrices matrices = null;
@@ -429,6 +429,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
             throw exception;
         } finally {
             this.renderingBlockEntities = false;
+            this.endPortalRenderer.end();
         }
         if (batching) {
             RenderDevice.enterManagedCode();
@@ -446,7 +447,6 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     @Override
     protected void renderBlockEntityList(List<BlockEntity> list, boolean global, Float partialTicksBoxed) {
         float partialTicks = partialTicksBoxed;
-        this.endPortalRenderer.begin(list);
         Viewport viewport = global && !this.isInShadowPass() ? this.currentViewport : null;
         for (int i = 0; i < list.size(); i++) {
             var blockEntity = list.get(i);
@@ -464,7 +464,6 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
                 }
             }
         }
-        this.endPortalRenderer.end();
     }
 
     private static boolean isBeamVisible(BlockPos pos, Viewport viewport) {

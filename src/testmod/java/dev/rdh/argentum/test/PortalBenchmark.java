@@ -206,6 +206,9 @@ public final class PortalBenchmark {
             // Every portal should be drawn by exactly two replayed runs: the sky layer and the merged additive layers.
             throw new IllegalStateException("Portals not fully replayed: renderer=" + this.framePortalCalls
                     + ", shaderDraws=" + this.frameShaderCalls + ", shaderPortals=" + this.frameShaderPortals);
+        } else if ("none".equals(EFFECT) && this.frameShaderCalls != 4 * (HEIGHT_STEP == 0 ? 1 : PORTALS_PER_SIDE)) {
+            // Each height draws both runs twice, for the replayed portals and the checked one, however many sections it spans.
+            throw new IllegalStateException("Portals not merged across sections: shaderDraws=" + this.frameShaderCalls);
         }
     }
 
