@@ -54,7 +54,6 @@ public final class EndPortalRenderer {
     private final Int2BooleanMap verdicts = new Int2BooleanOpenHashMap();
     private final ReferenceOpenHashSet<BlockEntity> handled = new ReferenceOpenHashSet<>();
     private final List<BlockEntity> portals = new ObjectArrayList<>();
-    private final List<BlockEntity> group = new ObjectArrayList<>();
     private final Recording recorded = new Recording();
     private final Recording checked = new Recording();
     private final FloatBuffer scratch = BufferUtils.createFloatBuffer(16);
@@ -131,7 +130,6 @@ public final class EndPortalRenderer {
 
     public void end() {
         this.portals.clear();
-        this.group.clear();
         this.handled.clear();
         Arrays.fill(this.targets, null);
     }
@@ -145,12 +143,7 @@ public final class EndPortalRenderer {
                 if (other instanceof EndPortalBlockEntity && !other.isRemoved()) this.portals.add(other);
             });
         }
-        int y = entity.getPos().getY();
-        this.group.clear();
-        for (BlockEntity other : this.portals) {
-            if (other.getPos().getY() == y && this.handled.add(other)) this.group.add(other);
-        }
-        this.renderGroup(y, tickDelta);
+        this.renderGroup(entity.getPos().getY(), tickDelta);
         return this.handled.contains(entity);
     }
 
@@ -158,7 +151,9 @@ public final class EndPortalRenderer {
         this.targetCount = 0;
         this.mode = COLLECT;
         try {
-            for (BlockEntity entity : this.group) BlockEntityRenderDispatcher.INSTANCE.render(entity, tickDelta, -1);
+            for (BlockEntity entity : this.portals) {
+                if (entity.getPos().getY() == y && this.handled.add(entity)) BlockEntityRenderDispatcher.INSTANCE.render(entity, tickDelta, -1);
+            }
         } finally {
             this.mode = IDLE;
         }
