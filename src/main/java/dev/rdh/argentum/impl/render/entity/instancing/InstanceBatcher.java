@@ -442,7 +442,6 @@ final class InstanceBatcher {
         }
 
         private void clear() {
-            if (!this.queued) return;
             this.parts.values().forEach(Instances::clear);
             this.count = 0;
             this.queued = false;

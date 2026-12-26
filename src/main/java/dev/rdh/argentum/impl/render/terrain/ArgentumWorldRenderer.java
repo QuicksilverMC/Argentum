@@ -64,7 +64,7 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
     private final EntityInstancing entityInstancing = new EntityInstancing(this.modelInstancer, this.modelViewDeferral);
     private final WeatherRenderer weatherRenderer = new WeatherRenderer();
     private final ArgentumCloudRenderer cloudRenderer = new ArgentumCloudRenderer(this);
-    private final EndPortalRenderer endPortalRenderer = new EndPortalRenderer();
+    private final EndPortalRenderer endPortalRenderer = new EndPortalRenderer(this);
     private final ChunkProgramCache chunkPrograms = new ChunkProgramCache();
 
     private ChunkRenderMatrices matrices = null;
@@ -423,7 +423,6 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         int count;
         try {
             this.renderingBlockEntities = true;
-            this.endPortalRenderer.begin(this);
             count = super.renderBlockEntities(partialTicks);
         } catch (RuntimeException | Error exception) {
             this.entityInstancing.discardBatch();

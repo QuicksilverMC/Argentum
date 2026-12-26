@@ -52,12 +52,8 @@ public final class OptifineCosmetics {
     public Optional<Identifier> cape(ClientPlayerEntity player) {
         if (!Cera.CONFIG.optifineCosmetics) return Optional.empty();
         String name = player.getGameProfile().getName();
-        if (name == null) return Optional.empty();
-        Cape cape = this.capes.get(name);
-        if (cape == null) {
-            if (!USERNAME.matcher(name).matches()) return Optional.empty();
-            cape = this.capes.computeIfAbsent(name, Cape::new);
-        }
+        if (name == null || !USERNAME.matcher(name).matches()) return Optional.empty();
+        Cape cape = this.capes.computeIfAbsent(name, Cape::new);
         cape.register();
         return cape.loaded ? Optional.of(cape.location) : Optional.empty();
     }
@@ -65,10 +61,7 @@ public final class OptifineCosmetics {
     private List<Cosmetic> cosmetics(ClientPlayerEntity player) {
         if (!Cera.CONFIG.optifineCosmetics) return List.of();
         String name = player.getGameProfile().getName();
-        if (name == null) return List.of();
-        List<Cosmetic> loaded = this.cosmetics.get(name);
-        if (loaded != null) return loaded;
-        if (!USERNAME.matcher(name).matches()) return List.of();
+        if (name == null || !USERNAME.matcher(name).matches()) return List.of();
         if (this.requested.add(name)) CompletableFuture.runAsync(() -> this.cosmetics.put(name, this.loadCosmetics(name)));
         return this.cosmetics.getOrDefault(name, List.of());
     }

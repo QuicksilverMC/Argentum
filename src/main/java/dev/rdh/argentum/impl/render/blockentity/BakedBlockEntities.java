@@ -34,7 +34,6 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class BakedBlockEntities {
     static final String CHEST = "entity/chest/normal";
@@ -64,8 +63,6 @@ public final class BakedBlockEntities {
             CHEST, TRAPPED_CHEST, CHRISTMAS_CHEST, ENDER_CHEST, DOUBLE_CHEST, TRAPPED_DOUBLE_CHEST, CHRISTMAS_DOUBLE_CHEST,
             SKELETON_SKULL, WITHER_SKULL, ZOMBIE_SKULL, CREEPER_SKULL, SIGN, BANNER
     );
-    // read by the render thread and the chunk builder threads
-    private static final Map<String, Identifier> SKINS = new ConcurrentHashMap<>();
 
     private BakedBlockEntities() {
     }
@@ -200,7 +197,6 @@ public final class BakedBlockEntities {
     }
 
     public static void clearSlotSheets() {
-        SKINS.clear();
         TextureAtlas atlas = Minecraft.getInstance().getBlocksAtlas();
         for (SlotSheet sheet : new SlotSheet[]{atlas.argentum$getPlayerHeads(), atlas.argentum$getFontPages(), atlas.argentum$getMaps()}) {
             if (sheet != null) sheet.clear();
@@ -258,9 +254,7 @@ public final class BakedBlockEntities {
     static Identifier skin(GameProfile profile) {
         if (profile == null) return DefaultSkinUtils.getDefaultSkin();
         MinecraftProfileTexture skin = Minecraft.getInstance().getSkinManager().getTextures(profile).get(MinecraftProfileTexture.Type.SKIN);
-        if (skin == null) return DefaultSkinUtils.getDefaultSkin(PlayerEntity.getUuid(profile));
-        Identifier id = SKINS.get(skin.getUrl());
-        return id != null ? id : SKINS.computeIfAbsent(skin.getUrl(), _ -> new Identifier("skins/" + skin.getHash()));
+        return skin != null ? new Identifier("skins/" + skin.getHash()) : DefaultSkinUtils.getDefaultSkin(PlayerEntity.getUuid(profile));
     }
 
     public static void rebuild(World world, BlockPos pos) {
