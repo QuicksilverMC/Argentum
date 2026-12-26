@@ -422,7 +422,8 @@ public final class EntityCapture implements AutoCloseable {
     }
 
     private boolean submit(InstanceGeometry geometry, Matrix4f matrix, BoxTemplate box) {
-        if (!this.view.tracks()) return false;
+        // item glints are recorded in GL_TEXTURE mode, which leaves the model view as it was
+        if (!this.view.mirrors()) return false;
         if (this.armorLayer && this.pass != InstanceRenderPass.GLINT) {
             if (this.armorPartCount == this.armorParts.size()) this.armorParts.add(new ArmorPart());
             this.armorParts.get(this.armorPartCount++).set(geometry, matrix, box);
