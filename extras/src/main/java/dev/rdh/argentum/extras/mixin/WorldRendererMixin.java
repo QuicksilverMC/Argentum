@@ -172,6 +172,6 @@ public class WorldRendererMixin {
 
     @WrapMethod(method = "shouldRenderEntityOutlines")
     private boolean argentumExtras$entityGlow(final Operation<Boolean> original) {
-        return ArgentumExtras.CONFIG.entityGlowing && original.call();
+        return ArgentumExtras.CONFIG.entityGlowOutline && original.call();
     }
 }
