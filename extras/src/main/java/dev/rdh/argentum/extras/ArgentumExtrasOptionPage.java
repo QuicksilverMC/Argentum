@@ -146,6 +146,7 @@ final class ArgentumExtrasOptionPage {
                 .add(slider("entity_shadow_distance", 8, 128, 8,
                         (c, v) -> c.entityShadowDistance = v, c -> c.entityShadowDistance,
                         value -> text("value.blocks", value)).build())
+                .add(toggle("entity_glowing", (c, v) -> c.entityGlowing = v, c -> c.entityGlowing))
                 .build();
 
         OptionGroup equipment = OptionGroup.createBuilder()

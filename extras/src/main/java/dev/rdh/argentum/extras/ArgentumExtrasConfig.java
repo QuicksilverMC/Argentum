@@ -23,6 +23,7 @@ public class ArgentumExtrasConfig {
     public int terrainFogDensity = 100;
     public int fluidFogDensity = 100;
     public int entityShadowDistance = 16;
+    public boolean entityGlowing = true;
     public boolean armor = true;
     public boolean armorGlint = true;
     public boolean heldItems = true;
