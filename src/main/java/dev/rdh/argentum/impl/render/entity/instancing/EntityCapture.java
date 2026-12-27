@@ -443,8 +443,13 @@ public final class EntityCapture implements AutoCloseable {
             return;
         }
         InstanceRenderPass previousPass = this.pass;
-        if (this.pass == InstanceRenderPass.NORMAL && this.player && this.translucentSkin && isPlayerOverlay(part)) {
-            this.pass = InstanceRenderPass.TRANSLUCENT;
+        if (this.pass == InstanceRenderPass.NORMAL) {
+            final GlStateManager.Cull cull = GlStateManager.CULL;
+            if (this.player && this.translucentSkin && isPlayerOverlay(part)) {
+                this.pass = InstanceRenderPass.TRANSLUCENT;
+            } else if (cull.state.enabled) {
+                this.pass = cull.mode == GL11.GL_FRONT ? InstanceRenderPass.CULL_FRONT : InstanceRenderPass.CULL_BACK;
+            }
         }
         Identifier previousTexture = this.boundTexture;
         if (part.argentum$getTexture() != null) {
