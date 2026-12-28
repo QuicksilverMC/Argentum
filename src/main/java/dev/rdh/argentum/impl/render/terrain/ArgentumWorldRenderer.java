@@ -98,6 +98,12 @@ public class ArgentumWorldRenderer extends SimpleWorldRenderer<World, ArgentumRe
         if (this.renderSectionManager != null) this.renderSectionManager.setPlayerEdit(playerEdit);
     }
 
+    public void onMovingBlockChanged(BlockPos pos) {
+        if (this.renderSectionManager != null) {
+            this.renderSectionManager.scheduleMovingBlockRebuild(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+        }
+    }
+
     /**
      * Schedules rebuilds that never block the frame, for changes that happen every tick.
      */

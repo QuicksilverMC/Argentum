@@ -22,6 +22,7 @@ import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderTextureSlot;
 import org.embeddedt.embeddium.impl.render.chunk.terrain.sampling.TerrainSampling;
 import org.embeddedt.embeddium.impl.render.chunk.vertex.format.ChunkVertexType;
 import org.embeddedt.embeddium.impl.render.viewport.Viewport;
+import org.embeddedt.embeddium.impl.util.PositionUtil;
 import org.embeddedt.embeddium.impl.util.position.SectionPos;
 import org.jetbrains.annotations.Nullable;
 import dev.rdh.argentum.api.render.terrain.TerrainDrawTarget;
@@ -50,6 +51,8 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
     private final ClonedChunkSectionCache sectionCache;
     private boolean deferringRebuild;
     private boolean playerEdit;
+    private boolean movingBlockChange;
+    private boolean awaitingRenderList;
 
     public ArgentumRenderSectionManager(RenderPassConfiguration<?> configuration, World world, int renderDistance, CommandList commandList, int minSection, int maxSection, int requestedThreads, boolean hasShadowPass, ChunkProgramCache programs) {
         super(configuration, () -> new ArgentumChunkBuildContext(configuration), (device, config) -> createChunkRenderer(device, config, programs), renderDistance, commandList, minSection, maxSection, requestedThreads, hasShadowPass);
@@ -117,6 +120,9 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
         BuiltRenderSectionData previous = render.getBuiltContext();
         boolean changed = super.updateSectionInfo(render, info);
         if (changed) {
+            if (previous != null && info != null && (info.getVisualBitmaskForSection() & ~previous.getVisualBitmaskForSection()) != 0) {
+                this.awaitingRenderList = true;
+            }
             if (previous instanceof PrimitiveBuiltRenderSectionData data) {
                 data.slots.forEach(SlotSheet.Entry::release);
                 for (BakedItemFrames.Baked frame : data.frames) {
@@ -134,6 +140,19 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
             }
         }
         return changed;
+    }
+
+    /**
+     * Render lists only hold the kinds of visuals a section had when they were made. A section that gains its first
+     * block entity or geometry would miss them for a frame, so this waits for the new list.
+     */
+    @Override
+    public void update(Viewport positionedViewport, int frame, boolean spectator) {
+        super.update(positionedViewport, frame, spectator);
+        if (this.awaitingRenderList && !this.needsUpdate()) {
+            this.awaitingRenderList = false;
+            this.finishAllGraphUpdates();
+        }
     }
 
     @Override
@@ -177,9 +196,26 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
         this.playerEdit = playerEdit;
     }
 
+    /**
+     * Rebuilds the section in this frame if it is the camera's own or one next to it. A moving block is drawn
+     * by its block entity and is missing from the terrain mesh, so a mesh that comes a frame later leaves a frame
+     * without the block.
+     */
+    public void scheduleMovingBlockRebuild(int x, int y, int z) {
+        boolean near = Math.abs(x - PositionUtil.posToSectionCoord(this.cameraPosition.x)) <= 1
+                && Math.abs(y - PositionUtil.posToSectionCoord(this.cameraPosition.y)) <= 1
+                && Math.abs(z - PositionUtil.posToSectionCoord(this.cameraPosition.z)) <= 1;
+        this.movingBlockChange = true;
+        try {
+            this.scheduleRebuild(x, y, z, near);
+        } finally {
+            this.movingBlockChange = false;
+        }
+    }
+
     @Override
     protected boolean allowImportantRebuilds() {
-        return (this.playerEdit || !Argentum.CONFIG.deferChunkUpdates) && !this.deferringRebuild;
+        return (this.playerEdit || this.movingBlockChange || !Argentum.CONFIG.deferChunkUpdates) && !this.deferringRebuild;
     }
 
     @Override
