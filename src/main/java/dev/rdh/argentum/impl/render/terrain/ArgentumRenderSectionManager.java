@@ -142,13 +142,23 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
         return changed;
     }
 
+    @Override
+    public void update(Viewport positionedViewport, int frame, boolean spectator) {
+        super.update(positionedViewport, frame, spectator);
+        this.awaitRenderList();
+    }
+
+    @Override
+    public void updateForShadowPass(Viewport playerViewport, Viewport shadowViewport, int frame, boolean spectator) {
+        super.updateForShadowPass(playerViewport, shadowViewport, frame, spectator);
+        this.awaitRenderList();
+    }
+
     /**
      * Render lists only hold the kinds of visuals a section had when they were made. A section that gains its first
      * block entity or geometry would miss them for a frame, so this waits for the new list.
      */
-    @Override
-    public void update(Viewport positionedViewport, int frame, boolean spectator) {
-        super.update(positionedViewport, frame, spectator);
+    private void awaitRenderList() {
         if (this.awaitingRenderList && !this.needsUpdate()) {
             this.awaitingRenderList = false;
             this.finishAllGraphUpdates();
