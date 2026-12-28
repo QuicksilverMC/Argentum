@@ -47,7 +47,8 @@ public final class CeraHostRenderer implements HostRenderer {
             return false;
         }
         var sleeping = camera instanceof LivingEntity living && living.isSleeping();
-        return !mc.options.hideGui && mc.options.perspective == 0 && !sleeping;
+        return !mc.options.hideGui && mc.options.perspective == 0 && !sleeping
+               && !mc.interactionManager.hidesGui();
     }
 
     @Override
