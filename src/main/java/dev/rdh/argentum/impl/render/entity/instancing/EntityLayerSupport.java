@@ -43,9 +43,6 @@ final class EntityLayerSupport {
         if (layer instanceof SlimeOuterLayer) {
             return InstanceRenderPass.TRANSLUCENT;
         }
-        if (layer instanceof MushroomLayer) {
-            return InstanceRenderPass.CULL_FRONT;
-        }
         if (layer instanceof StuckArrowLayer) {
             return InstanceRenderPass.NO_CULL;
         }
@@ -56,6 +53,7 @@ final class EntityLayerSupport {
                 || layer instanceof Deadmou5Layer
                 || layer instanceof EndermanCarriedBlockLayer
                 || layer instanceof IronGolemFlowerInHandLayer
+                || layer instanceof MushroomLayer
                 || layer instanceof PigSaddleLayer
                 || layer instanceof SheepFurLayer
                 || layer instanceof SnowGolemHeadLayer

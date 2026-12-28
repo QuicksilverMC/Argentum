@@ -428,7 +428,11 @@ public final class EntityCapture implements AutoCloseable {
             if (this.armorPartCount == this.armorParts.size()) this.armorParts.add(new ArmorPart());
             this.armorParts.get(this.armorPartCount++).set(geometry, matrix, box);
         }
-        boolean submitted = this.owner.backend().submit(geometry, this.boundTexture, this.pass, matrix,
+        InstanceRenderPass pass = this.pass;
+        if (pass == InstanceRenderPass.NORMAL && GlStateManager.CULL.state.enabled) {
+            pass = GlStateManager.CULL.mode == GL11.GL_FRONT ? InstanceRenderPass.CULL_FRONT : InstanceRenderPass.CULL_BACK;
+        }
+        boolean submitted = this.owner.backend().submit(geometry, this.boundTexture, pass, matrix,
                 this.packedLight, this.color, this.effectTime, this.currentOverlayColor, box, this.kind, this.id
         );
         this.recorded |= submitted;
@@ -443,13 +447,8 @@ public final class EntityCapture implements AutoCloseable {
             return;
         }
         InstanceRenderPass previousPass = this.pass;
-        if (this.pass == InstanceRenderPass.NORMAL) {
-            final GlStateManager.Cull cull = GlStateManager.CULL;
-            if (this.player && this.translucentSkin && isPlayerOverlay(part)) {
-                this.pass = InstanceRenderPass.TRANSLUCENT;
-            } else if (cull.state.enabled) {
-                this.pass = cull.mode == GL11.GL_FRONT ? InstanceRenderPass.CULL_FRONT : InstanceRenderPass.CULL_BACK;
-            }
+        if (this.pass == InstanceRenderPass.NORMAL && this.player && this.translucentSkin && isPlayerOverlay(part)) {
+            this.pass = InstanceRenderPass.TRANSLUCENT;
         }
         Identifier previousTexture = this.boundTexture;
         if (part.argentum$getTexture() != null) {
