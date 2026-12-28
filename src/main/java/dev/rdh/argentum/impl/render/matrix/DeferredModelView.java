@@ -50,7 +50,16 @@ public final class DeferredModelView {
         if (!this.active) return;
         this.active = false;
         this.owner.exit(this);
-        if (!this.loaded && this.depth == 0 && !this.pending.isEmpty()) this.inModelView(this::replay);
+        if (this.loaded) {
+            // a renderer that threw left its matrices pushed
+            if (this.depth > 0 && !this.lost) this.inModelView(this::popOpen);
+        } else if (this.depth == 0 && !this.pending.isEmpty()) {
+            this.inModelView(this::replay);
+        }
+    }
+
+    private void popOpen() {
+        for (; this.depth > 0; this.depth--) GL11.glPopMatrix();
     }
 
     public void cancel() {
