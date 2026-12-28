@@ -145,6 +145,11 @@ public class ArgentumRenderSectionManager extends RenderSectionManager {
     @Override
     public void update(Viewport positionedViewport, int frame, boolean spectator) {
         super.update(positionedViewport, frame, spectator);
+        if (this.awaitingRenderList && this.needsUpdate()) {
+            // after a shadow pass the first call makes no list, so sections uploaded since then are missing from it
+            this.finishAllGraphUpdates();
+            super.update(positionedViewport, frame, spectator);
+        }
         this.awaitRenderList();
     }
 
