@@ -52,7 +52,7 @@ public final class DeferredModelView {
         this.owner.exit(this);
         if (this.loaded) {
             // a renderer that threw left its matrices pushed
-            if (this.depth > 0 && !this.lost) this.inModelView(this::popOpen);
+            if (this.depth > 0) this.inModelView(this::popOpen);
         } else if (this.depth == 0 && !this.pending.isEmpty()) {
             this.inModelView(this::replay);
         }
@@ -77,7 +77,11 @@ public final class DeferredModelView {
     }
 
     public boolean tracks() {
-        return this.mirrors() && this.owner.matrixMode() == GL11.GL_MODELVIEW;
+        return this.mirrors() && this.changesModelView();
+    }
+
+    private boolean changesModelView() {
+        return this.active && this.owner.matrixMode() == GL11.GL_MODELVIEW;
     }
 
     public boolean defers() {
@@ -92,9 +96,9 @@ public final class DeferredModelView {
     }
 
     public boolean pushMatrix() {
-        if (!this.tracks()) return false;
-        if (this.depth == STACK_SIZE - 1) return this.lose();
-        this.matrices.pushMatrix();
+        if (!this.changesModelView()) return false;
+        if (!this.lost && this.depth == STACK_SIZE - 1) this.lose();
+        if (!this.lost) this.matrices.pushMatrix();
         if (!this.loaded) {
             this.pendingBeforePush[this.depth] = this.pending.size();
             this.pending.add(PUSH);
@@ -104,9 +108,9 @@ public final class DeferredModelView {
     }
 
     public boolean popMatrix() {
-        if (!this.tracks()) return false;
-        if (this.depth == 0) return this.lose();
-        this.matrices.popMatrix();
+        if (!this.changesModelView()) return false;
+        if (!this.lost && this.depth == 0) this.lose();
+        if (!this.lost) this.matrices.popMatrix();
         this.depth--;
         if (!this.loaded) this.pending.size(this.pendingBeforePush[this.depth]);
         return !this.loaded;
