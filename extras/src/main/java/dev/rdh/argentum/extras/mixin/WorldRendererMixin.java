@@ -2,6 +2,7 @@ package dev.rdh.argentum.extras.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.rdh.argentum.extras.ArgentumExtras;
@@ -167,5 +168,10 @@ public class WorldRendererMixin {
     private int argentumExtras$vanillaCloudEnd(int vanilla) {
         int distance = ArgentumExtras.CONFIG.cloudRenderDistance;
         return distance == 0 ? vanilla : distance / 96 - 1;
+    }
+
+    @WrapMethod(method = "shouldRenderEntityOutlines")
+    private boolean argentumExtras$entityGlow(final Operation<Boolean> original) {
+        return ArgentumExtras.CONFIG.entityGlowOutline && original.call();
     }
 }
