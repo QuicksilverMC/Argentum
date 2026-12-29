@@ -2,6 +2,8 @@ package dev.rdh.argentum.mixin.features.model;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.platform.GlStateManager;
@@ -63,6 +65,13 @@ public abstract class ModelPartMixin implements ModelPartExtension {
         } else {
             original.call(scale);
         }
+    }
+
+    // wolf heads and tails, which rotate in a different order than render
+    @WrapOperation(method = "renderForceTransform", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;callList(I)V"))
+    private void argentum$recordForceTransform(int list, Operation<Void> original, @Local(argsOnly = true) float scale) {
+        EntityCapture capture = EntityCapture.current();
+        if (capture == null || !capture.recordTransformed((ModelPart)(Object)this, scale)) original.call(list);
     }
 
     @Unique
