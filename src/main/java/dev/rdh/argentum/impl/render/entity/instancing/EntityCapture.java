@@ -243,6 +243,12 @@ public final class EntityCapture implements AutoCloseable {
         return true;
     }
 
+    public boolean recordTransformed(ModelPart part, float scale) {
+        if (!this.modelActive || !this.view.tracks()) return false;
+        this.recordContents(part, scale);
+        return true;
+    }
+
     public boolean recordItem(BakedModel model, ItemStack item, int color) {
         if (!this.modelActive) {
             return false;
@@ -463,7 +469,13 @@ public final class EntityCapture implements AutoCloseable {
         if (partScale.x != 1.0F || partScale.y != 1.0F || partScale.z != 1.0F) {
             this.matrices.scale(partScale);
         }
+        this.recordContents(part, scale);
+        this.matrices.popMatrix();
+        this.boundTexture = previousTexture;
+        this.pass = previousPass;
+    }
 
+    private void recordContents(ModelPart part, float scale) {
         if (part.argentum$areBoxesVisible()) {
             ModelPartGeometry geometry = customGeometry(part, this.boundTexture);
             if (geometry != null) {
@@ -477,9 +489,6 @@ public final class EntityCapture implements AutoCloseable {
                 this.recordPart(part.children.get(i), scale);
             }
         }
-        this.matrices.popMatrix();
-        this.boundTexture = previousTexture;
-        this.pass = previousPass;
     }
 
     private static boolean isPlayerOverlay(ModelPart part) {
