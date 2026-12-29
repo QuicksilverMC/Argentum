@@ -8,6 +8,7 @@ import net.minecraft.client.render.entity.layer.EntityRenderLayer;
 import net.minecraft.client.render.model.Model;
 import net.minecraft.client.render.model.entity.PlayerModel;
 import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.mob.monster.boss.EnderDragonEntity;
 import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.resource.Identifier;
 
@@ -56,6 +57,8 @@ public abstract class LivingEntityRendererMixin {
         boolean player = entity instanceof PlayerEntity && this.model instanceof PlayerModel;
         boolean eligible = instancing != null
                 && !(this.solidRender && (!instancing.capturesOutlines() || instancing.usesStandardAttributes()))
+                // a hurt or dying dragon draws its model over itself, which one instance cannot express
+                && !(entity instanceof EnderDragonEntity)
                 && !entity.isInvisible()
                 && !entity.shouldRenderOnFire()
                 && !(instancing.overlayPassDetected() && celeritas$isTinted(entity))
