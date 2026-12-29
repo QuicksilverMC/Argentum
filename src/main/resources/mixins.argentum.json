@@ -34,6 +34,7 @@
     "features.text.SignRendererMixin",
     "features.terrain.FaceBakeryMixin", "features.terrain.FlatLightPipelineMixin",
     "features.terrain.BiomeColorsMixin", "features.terrain.ClientPlayerInteractionManagerMixin",
+    "features.terrain.MovingBlockRendererMixin",
     "features.texture.ItemRendererMixin",
     "features.texture.TextureAtlasMixin", "features.texture.TextureAtlasSpriteMixin",
     "features.texture.TextureManagerMixin", "features.texture.TextureUtilMixin",
