@@ -27,6 +27,7 @@ public class ArgentumExtrasConfig {
     public boolean armor = true;
     public boolean armorGlint = true;
     public boolean heldItems = true;
+    public boolean leftHanded = false;
     public boolean wornHeads = true;
     public boolean capes = true;
     public boolean playerEars = true;

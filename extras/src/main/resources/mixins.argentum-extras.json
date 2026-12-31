@@ -9,7 +9,9 @@
     "DebugOverlayMixin", "EnchantingTableRendererMixin", "EntityRendererMixin", "GameGuiMixin", "ItemFrameRendererMixin",
     "MovingBlockRendererMixin", "PaintingRendererMixin", "TextRendererMixin",
     "FastBlockRendererMixin", "GameRendererMixin", "LivingEntityRendererMixin", "MobRendererMixin",
-    "ParticleManagerMixin", "ToastGuiMixin", "WorldRendererMixin"
+    "ParticleManagerMixin", "ToastGuiMixin", "WorldRendererMixin",
+    "FishingBobberRendererMixin", "HumanoidModelMixin", "ItemInHandLayerMixin", "ItemInHandRendererMixin",
+    "ItemRendererMixin", "PlayerModelMixin", "PlayerRendererMixin"
   ],
   "mixinextras": {
     "minVersion": "0.5.1"

@@ -5,6 +5,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import dev.rdh.argentum.api.config.JsonOptionStorage;
 
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.lwjgl.sdl.SDLHints;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,10 @@ public class ArgentumExtras implements ClientModInitializer, PreLaunchEntrypoint
 				SDLHints.SDL_SetHint(SDLHints.SDL_HINT_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK, CONFIG.macosRightClickEmulation ? "1" : "0");
 			}
 		}
+	}
+
+	public static boolean isLeftHanded(Entity entity) {
+		return CONFIG.leftHanded && entity instanceof PlayerEntity player && player.isLocal();
 	}
 
 	static boolean isPylonLoaded() {
