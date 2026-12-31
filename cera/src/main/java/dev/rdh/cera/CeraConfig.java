@@ -20,6 +20,10 @@ public class CeraConfig {
     public boolean customGuis = true;
     public boolean customItems = true;
     public boolean optifineCosmetics = true;
+    public boolean optifineCapes = true;
+    public boolean optifineSantaHats = true;
+    public boolean optifineWitchHats = true;
+    public boolean optifineReindeerHats = true;
     public boolean emissiveTextures = true;
     public boolean customBlockLayers = true;
     public boolean customLoadingScreens = true;
