@@ -57,7 +57,11 @@ final class CeraOptionPages {
                 .add(toggle("random_entities", (config, value) -> config.randomEntities = value, config -> config.randomEntities))
                 .add(toggle("custom_entity_models", (config, value) -> config.customEntityModels = value, config -> config.customEntityModels, REQUIRES_ASSET_RELOAD))
                 .add(toggle("custom_items", (config, value) -> config.customItems = value, config -> config.customItems))
-                .add(toggle("optifine_cosmetics", (config, value) -> config.optifineCosmetics = value, config -> config.optifineCosmetics)));
+                .add(toggle("optifine_cosmetics", (config, value) -> config.optifineCosmetics = value, config -> config.optifineCosmetics))
+                .add(toggle("optifine_capes", (config, value) -> config.optifineCapes = value, config -> config.optifineCapes))
+                .add(toggle("optifine_santa_hats", (config, value) -> config.optifineSantaHats = value, config -> config.optifineSantaHats))
+                .add(toggle("optifine_witch_hats", (config, value) -> config.optifineWitchHats = value, config -> config.optifineWitchHats))
+                .add(toggle("optifine_reindeer_hats", (config, value) -> config.optifineReindeerHats = value, config -> config.optifineReindeerHats)));
 
         OptionPage interfaces = page("interfaces", OptionGroup.createBuilder()
                 .add(toggle("custom_guis", (config, value) -> config.customGuis = value, config -> config.customGuis))

@@ -50,7 +50,7 @@ public final class OptifineCosmetics {
     private final Set<String> requested = ConcurrentHashMap.newKeySet();
 
     public Optional<Identifier> cape(ClientPlayerEntity player) {
-        if (!Cera.CONFIG.optifineCosmetics) return Optional.empty();
+        if (!Cera.CONFIG.optifineCosmetics || !Cera.CONFIG.optifineCapes) return Optional.empty();
         String name = player.getGameProfile().getName();
         if (name == null) return Optional.empty();
         Cape cape = this.capes.computeIfAbsent(name, _ -> USERNAME.matcher(name).matches() ? new Cape(name) : null);
@@ -126,7 +126,7 @@ public final class OptifineCosmetics {
             if (!"ModelBox".equals(Json.string(part, "type"))) continue;
             parts.add(new Part(PartParser.parse(part, owner, textureSize, basePath, null), Json.string(part, "attachTo")));
         }
-        return parts.isEmpty() ? null : new Cosmetic(parts, playerTexture, image, index);
+        return parts.isEmpty() ? null : new Cosmetic(type, parts, playerTexture, image, index);
     }
 
     private static String directory(String path) {
@@ -192,17 +192,28 @@ public final class OptifineCosmetics {
     }
 
     private static final class Cosmetic {
+        private final String type;
         private final List<Part> parts;
         private final boolean playerTexture;
         private final BufferedImage image;
         private final int index;
         private Identifier texture;
 
-        private Cosmetic(List<Part> parts, boolean playerTexture, BufferedImage image, int index) {
+        private Cosmetic(String type, List<Part> parts, boolean playerTexture, BufferedImage image, int index) {
+            this.type = type;
             this.parts = parts;
             this.playerTexture = playerTexture;
             this.image = image;
             this.index = index;
+        }
+
+        private boolean enabled() {
+            return switch (this.type) {
+                case "hat_santa" -> Cera.CONFIG.optifineSantaHats;
+                case "hat_witch" -> Cera.CONFIG.optifineWitchHats;
+                case "hat_reindeer" -> Cera.CONFIG.optifineReindeerHats;
+                default -> true;
+            };
         }
 
         private Identifier bind(ClientPlayerEntity player, TextureManager textures) {
@@ -225,6 +236,7 @@ public final class OptifineCosmetics {
             TextureManager textures = Minecraft.getInstance().getTextureManager();
             PlayerModel model = this.renderer.getModel();
             for (Cosmetic cosmetic : OptifineCosmetics.this.cosmetics(player)) {
+                if (!cosmetic.enabled()) continue;
                 Identifier texture = cosmetic.bind(player, textures);
                 textures.bind(texture);
                 for (Part part : cosmetic.parts) {
