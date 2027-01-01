@@ -9,6 +9,7 @@ A non-exhaustive list of features that currently exist:
 - Particle controls
 - Camera effect strength configuring (dynamic FOV, vignette, hurt camera, etc)
 - Configurable terrain & fluid fog density
+- Left-handed player model and first person view
 - Entity model attachment toggles (equipment, player cosmetics, arrows, etc)
 - Miscellaneous world detail configuring (sky, sun & moon, and stars)
 - Cloud customization

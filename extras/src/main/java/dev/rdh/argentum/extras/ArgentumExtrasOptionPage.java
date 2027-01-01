@@ -154,6 +154,7 @@ final class ArgentumExtrasOptionPage {
                 .add(toggle("armor", (c, v) -> c.armor = v, c -> c.armor))
                 .add(toggle("armor_glint", (c, v) -> c.armorGlint = v, c -> c.armorGlint))
                 .add(toggle("held_items", (c, v) -> c.heldItems = v, c -> c.heldItems))
+                .add(toggle("left_handed", (c, v) -> c.leftHanded = v, c -> c.leftHanded))
                 .add(toggle("worn_heads", (c, v) -> c.wornHeads = v, c -> c.wornHeads))
                 .build();
 
