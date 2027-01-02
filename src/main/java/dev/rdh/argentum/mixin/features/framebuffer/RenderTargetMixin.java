@@ -40,6 +40,7 @@ public abstract class RenderTargetMixin {
     @Inject(method = "draw(IIZ)V", at = @At("HEAD"), cancellable = true)
     private void argentum$skipBlit(int width, int height, boolean disableBlend, CallbackInfo ci, @Share("opaqueBlit") LocalBooleanRef opaqueBlit) {
         if (this.argentum$isDirectMain()) {
+            if (disableBlend) GlStateManager.disableBlend();
             ci.cancel();
             return;
         }
